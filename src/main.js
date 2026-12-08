@@ -1,6 +1,7 @@
 import "./styles.css";
 import { loadCatalog } from "./lib/catalog.js";
 import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
+import { beginLinkLogin, finishLinkLogin, linkLogout, linkSyncNow, fetchLinkSync, queueLinkSync, getLinkSyncStatus } from "./lib/link-sync.js";
 
 const STORAGE_KEY = "elemgirls-link-v1";
 const state = {
@@ -16,6 +17,9 @@ const state = {
   showMemories: false,
   profile: { displayName: "", about: "", interests: "", tone: "natural", detail: "balanced" },
   showProfile: false,
+  account: null,
+  showAccount: false,
+  syncMessage: "",
   activeRoomId: null,
   query: "",
   filter: "Todas",
@@ -73,8 +77,34 @@ function save() {
     voiceName: state.voiceName,
     recovery: state.recovery
   }));
+  if (state.account) queueLinkSync(exportSyncPayload());
 }
 
+function exportSyncPayload() {
+  return { schemaVersion: 1, conversations: state.conversations, rooms: state.rooms, roomMeta: state.roomMeta, memories: state.memories, profile: state.profile, activeRoomId: state.activeRoomId, connectedIds: state.connectedIds, selectedId: state.selectedId, voiceName: state.voiceName, recovery: state.recovery, updatedAt: new Date().toISOString() };
+}
+function mergeSyncPayload(remote) {
+  if (!remote || remote.schemaVersion !== 1) return;
+  const local = exportSyncPayload();
+  const conversations = { ...(remote.conversations || {}) };
+  for (const [key, messages] of Object.entries(local.conversations || {})) {
+    const combined = [...(conversations[key] || []), ...(Array.isArray(messages) ? messages : [])], seen = new Set();
+    conversations[key] = combined.filter((message) => { const signature = JSON.stringify(message); if (seen.has(signature)) return false; seen.add(signature); return true; }).slice(-500);
+  }
+  const memories = { ...(remote.memories || {}) };
+  for (const [id, entries] of Object.entries(local.memories || {})) memories[id] = [...new Set([...(memories[id] || []), ...(Array.isArray(entries) ? entries : [])])].slice(0, 20);
+  const localHasProfile = local.profile && (local.profile.displayName || local.profile.about || local.profile.interests);
+  state.conversations = conversations;
+  state.rooms = { ...(remote.rooms || {}), ...(local.rooms || {}) };
+  state.roomMeta = { ...(remote.roomMeta || {}), ...(local.roomMeta || {}) };
+  state.memories = memories;
+  state.profile = localHasProfile ? local.profile : (remote.profile || local.profile);
+  state.activeRoomId = local.activeRoomId || remote.activeRoomId || null;
+  state.connectedIds = local.connectedIds?.length ? local.connectedIds : (remote.connectedIds || []);
+  state.selectedId = local.selectedId || remote.selectedId || state.selectedId;
+  state.voiceName = local.voiceName || remote.voiceName || "";
+  state.recovery = local.recovery?.log?.length ? local.recovery : (remote.recovery || local.recovery);
+}
 function activeGirl() {
   return state.catalog.find((girl) => girl.id === state.selectedId);
 }
@@ -173,7 +203,7 @@ function render() {
           <span class="brand-mark">✦</span>
           <span>ElemGirls <b>Link</b><small>EL UNIVERSO CONECTADO</small></span>
         </a>
-        <div class="topbar-right"><span class="online-dot"></span> 100 chicas disponibles <span class="top-divider"></span><span class="saved-label">Guardado en este dispositivo</span></div>
+        <div class="topbar-right"><span class="online-dot"></span> 100 chicas disponibles <span class="top-divider"></span><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
       </header>
       <main class="workspace">
         <aside class="sidebar">
@@ -205,10 +235,18 @@ function render() {
         </section>
       </main>
       <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 100 historias se encuentren.</span><span>AtDev · 2026</span></footer>
-    </div>`;
+    </div>
+    ${state.showAccount ? accountDialogMarkup() : ""}`;
   bindEvents();
 }
 
+function accountDialogMarkup() {
+  return `<div class="modal-backdrop" id="account-modal"><section class="connect-modal account-modal">
+    <div class="modal-heading"><div><span class="eyebrow">LINK SYNC · ATDEV ACCOUNTS</span><h3>☁ Tu cuenta y sincronización</h3></div><button class="icon-button" id="account-close" aria-label="Cerrar">×</button></div>
+    ${state.account ? `<div class="account-identity"><span class="account-avatar">✦</span><div><b>${escapeHtml(state.account.name || "Cuenta AtDev")}</b><small>${escapeHtml(state.account.email || "")}</small></div></div><p class="profile-intro">Tu cuenta está conectada. Tus conversaciones, recuerdos, perfil y organización de chats pueden sincronizarse con otros dispositivos donde inicies sesión.</p><p class="sync-status">${escapeHtml(state.syncMessage || "Cuenta conectada con AtDev Accounts.")}</p><div class="profile-actions"><button class="outline-button" id="account-logout">Cerrar sesión</button><button class="send-button" id="sync-now">☁ Sincronizar ahora</button></div>` : `<p class="profile-intro">Inicia sesión con AtDev Accounts para guardar tus datos en la nube y recuperarlos desde otro dispositivo. La autorización se realiza mediante OAuth 2.0 + PKCE.</p><p class="sync-status">${escapeHtml(state.syncMessage || "Todavía no has conectado una cuenta.")}</p><button class="send-button account-login" id="account-login">Continuar con AtDev Accounts ↗</button>`}
+    <small class="voice-note">No compartas tu contraseña de AtDev con ElemGirls Link. El inicio de sesión ocurre en la página oficial de AtDev Accounts.</small>
+  </section></div>`;
+}
 function welcomeMarkup() {
   return `<div class="welcome">
     <div class="welcome-orbit"><span>✦</span><span>♡</span><span>✧</span><div class="welcome-core">EG</div></div>
@@ -608,6 +646,17 @@ function bindEvents() {
     save();
     render();
   });
+  $("#account-open")?.addEventListener("click", () => { state.showAccount = true; render(); });
+  $("#account-close")?.addEventListener("click", () => { state.showAccount = false; render(); });
+  $("#account-modal")?.addEventListener("click", (event) => { if (event.target.id === "account-modal") { state.showAccount = false; render(); } });
+  $("#account-login")?.addEventListener("click", () => beginLinkLogin().catch((error) => { state.syncMessage = error.message; render(); }));
+  $("#sync-now")?.addEventListener("click", async () => {
+    state.syncMessage = "Sincronizando tus datos..."; render();
+    try { await linkSyncNow(exportSyncPayload()); state.syncMessage = "¡Sincronización completada!"; }
+    catch (error) { state.syncMessage = "No se pudo sincronizar: " + error.message; }
+    render();
+  });
+  $("#account-logout")?.addEventListener("click", async () => { await linkLogout(); state.account = null; state.syncMessage = "Sesión de ElemGirls Link cerrada."; render(); });
   $("#message-form")?.addEventListener("submit", sendMessage);
 }
 
@@ -679,6 +728,18 @@ async function start() {
     }
     state.connectedIds = state.connectedIds.filter((id) => state.catalog.some((girl) => girl.id === id) && id !== state.selectedId).slice(0, 5);
     render();
+    try {
+      const callbackUser = await finishLinkLogin();
+      state.account = callbackUser || getLinkSyncStatus().user || null;
+      if (state.account) {
+        const remote = await fetchLinkSync();
+        if (remote?.payload) mergeSyncPayload(remote.payload);
+        save();
+        await linkSyncNow(exportSyncPayload());
+        state.syncMessage = "Datos sincronizados con AtDev Accounts.";
+        render();
+      }
+    } catch (syncError) { state.syncMessage = "Link Sync: " + syncError.message; render(); }
   } catch (error) {
     app.innerHTML = `<div class="error-screen"><div class="loading-logo">✦</div><h1>No pudimos cargar Lumina</h1><p>${escapeHtml(error.message)}</p><button class="send-button" id="retry">Intentar de nuevo ↗</button></div>`;
     $("#retry").addEventListener("click", start);
