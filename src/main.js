@@ -295,7 +295,7 @@ async function startVoiceRecognition() {
     try {
       const replies = await sendVoiceMessage(spoken);
       if (!state.voiceActive) return;
-      transcript.textContent = `Tú: ${spoken}\\n\\n${replies.map((item) => `${item.name}: ${item.text}`).join("\\n\\n")}`;
+      transcript.textContent = `Tú: ${spoken}\n\n${replies.map((item) => `${item.name}: ${item.text}`).join("\n\n")}`;
       status.textContent = replies.length > 1 ? `${replies.length} ElemGirls respondieron. Puedes volver a hablar.` : "Respuesta recibida. Puedes volver a hablar.";
       speakGroupReplies(replies);
     } catch (error) {
