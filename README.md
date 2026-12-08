@@ -26,6 +26,8 @@ El endpoint de producción es:
 - Modelo: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
 - Health check: `/health`
 - Ruta de conversación: `POST /api/chat`
+- Generación de retratos: `POST /api/image` con `@cf/black-forest-labs/flux-1-schnell` (4 pasos).
+- Los retratos generados se guardan en IndexedDB del navegador para reutilizarlos sin volver a consumir inferencias.
 
 El código desplegado se mantiene en `backend/worker.js`. El Worker usa el binding privado `AI` de Cloudflare Workers AI. No se necesita una API key en el frontend. El prompt se construye con la ficha oficial de cada personaje y el historial reciente de la sala.
 
