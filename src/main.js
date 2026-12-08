@@ -180,6 +180,25 @@ async function buildVisualBible(girl) {
     if (irisColors.length) bible.eyes = 'official iris colors: ' + [...new Set(irisColors)].join(', ');
     bible.svgFeatures = [...source.matchAll(/<!--\\s*([^>]+?)\\s*-->/g)].map((match) => match[1].trim()).slice(0, 24);
     bible.svgLabel = svg.getAttribute('aria-label') || girl.name;
+    const svgBlob = new Blob([source], { type: 'image/svg+xml' });
+    const objectUrl = URL.createObjectURL(svgBlob);
+    try {
+      const reference = new Image();
+      reference.decoding = 'async';
+      reference.src = objectUrl;
+      await reference.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 512, 512);
+      const scale = Math.min(512 / reference.width, 512 / reference.height);
+      const width = reference.width * scale;
+      const height = reference.height * scale;
+      context.drawImage(reference, (512 - width) / 2, (512 - height) / 2, width, height);
+      bible.referenceImage = canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
+    } finally { URL.revokeObjectURL(objectUrl); }
   } catch { bible.referenceWarning = 'Official SVG unavailable; do not invent materials or anatomy.'; }
   return bible;
 }
@@ -204,7 +223,8 @@ async function generatePortrait() {
           species: girl.species,
           emoji: girl.emoji,
           color: girl.color,
-          visualBible
+          visualBible,
+          referenceImage: visualBible.referenceImage
         },
         style: "soft pastel fantasy anime illustration, consistent character sheet quality"
       })
