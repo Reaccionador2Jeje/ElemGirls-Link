@@ -164,6 +164,7 @@ export default {
       const color = /^#[0-9a-fA-F]{6}$/.test(character.color) ? character.color : "";
       const visualStyle = clean(body?.style, 120).trim();
       const rawBible = character.visualBible && typeof character.visualBible === "object" ? character.visualBible : {};
+      const referenceImage = typeof character.referenceImage === "string" ? character.referenceImage : "";
       const visualBible = {};
       for (const key of ["bodyMaterial","skin","hair","eyes","outfit","anatomy","svgLabel"]) visualBible[key] = clean(rawBible[key], 240);
       visualBible.palette = Array.isArray(rawBible.palette) ? rawBible.palette.slice(0, 24).map((item) => clean(item, 12)).join(", ") : "";
@@ -174,6 +175,7 @@ export default {
         : "This character is NOT a fox or kitsune. No fox ears, animal ears, tails, kemonomimi traits, or fox-like facial features. Keep ordinary human ears unless the official species and symbol explicitly require another creature feature.";
       const prompt = [
         "Create a visually distinct official ElemGirls character portrait, not a generic anime template.",
+        "IMAGE 0 IS THE OFFICIAL CHARACTER REFERENCE. Preserve the exact identity, face, hair shape, hair color, eye color, skin tone, anatomy and outfit from image 0. Do not reinterpret the character as an animal girl or kitsune. Add collectible-card detail and a themed background without redesigning the character.",
         "One character only, head-and-shoulders composition, fully clothed, wholesome all-ages fantasy anime illustration.",
         "Official symbol: " + (emoji || "none") + ". Official visual motif: " + motif + ".",
         "Official group: " + group + ". Official species: " + species + ".",
@@ -188,19 +190,27 @@ export default {
         personality ? "Personality: " + personality + "." : "",
         description ? "Official character concept: " + description + "." : "",
         visualStyle ? "Art direction: " + visualStyle + "." : "",
-        "Polished detailed lineart, expressive face, soft cinematic lighting. No text, no watermark, no logo."
+        "Polished detailed lineart, expressive face, soft cinematic lighting. No text, no watermark, no logo.",
+        "Avoid: fox ears, pointed animal ears, tails, kitsune, fox girl, cat girl, wolf girl, kemonomimi, animal muzzle, furry features, extra limbs."
       ].filter(Boolean).join(" ");
 
       try {
-        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-          prompt: prompt.slice(0, 2048),
-          steps: 4
+        if (!referenceImage) {
+          return json({ error: "No se pudo preparar la referencia visual oficial. No se generó un retrato sin referencia." }, 422, origin);
+        }
+        const binary = Uint8Array.from(atob(referenceImage), (char) => char.charCodeAt(0));
+        const form = new FormData();
+        form.set("prompt", prompt.slice(0, 2800));
+        form.set("input_image_0", new Blob([binary], { type: "image/jpeg" }), "official-character-reference.jpg");
+        const multipartRequest = new Request("https://workers-ai-reference.invalid", { method: "POST", body: form });
+        const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+          multipart: { body: multipartRequest.body, contentType: multipartRequest.headers.get("content-type") }
         });
         if (!result?.image) return json({ error: "El modelo no devolvió una imagen." }, 502, origin);
         return json({
           image: result.image,
           mimeType: "image/jpeg",
-          model: "@cf/black-forest-labs/flux-1-schnell",
+          model: "@cf/black-forest-labs/flux-2-klein-4b",
           characterId: id
         }, 200, origin);
       } catch (error) {
