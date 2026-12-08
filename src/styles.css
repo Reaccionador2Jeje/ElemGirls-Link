@@ -36,3 +36,19 @@
 .recovery-modal .modal-actions{gap:10px}
 .recovery-modal .modal-actions .send-button{min-height:39px}
 @media(max-width:520px){.recovery-role{align-items:flex-start;flex-direction:column;gap:6px}.recovery-role select{width:100%}.recovery-phases{grid-template-columns:1fr}.recovery-modal{padding:15px}}
+
+/* ElemGirls Link — Hub activity and recent rooms */
+.recent-rooms{padding:15px 13px 12px;border-top:1px solid var(--line);margin-top:8px}
+.rooms-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.rooms-heading>span:last-child{font-size:8px;letter-spacing:1px;color:#817991}
+#recent-rooms-list{display:flex;flex-direction:column;gap:4px}
+.room-row{width:100%;display:flex;align-items:center;gap:9px;padding:8px;border:1px solid transparent;border-radius:9px;background:transparent;color:#dcd4e8;text-align:left;cursor:pointer}
+.room-row:hover,.room-row.active{background:rgba(205,169,224,.09);border-color:rgba(205,169,224,.15)}
+.room-icon{width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;border-radius:8px;background:rgba(203,164,225,.12);color:#dfb9e7;font-size:17px}
+.room-copy{min-width:0;flex:1}
+.room-copy b,.room-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-copy b{font-size:9px;font-weight:700}
+.room-copy small{font-size:8px;color:#8e849f;margin-top:3px}
+.room-count{font-size:8px;color:#a99bb8}
+.room-empty{font-size:9px;color:#817991;line-height:1.6;margin:0;padding:4px 2px}
+@media(max-width:650px){.recent-rooms{padding:10px 12px}.recent-rooms #recent-rooms-list{display:grid;grid-template-columns:1fr 1fr}.room-row{padding:6px}.room-icon{width:24px;height:24px;flex-basis:24px}.room-copy b{font-size:8px}}
