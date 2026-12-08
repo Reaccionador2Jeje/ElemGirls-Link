@@ -84,6 +84,7 @@ export default {
       : [];
     const names = participants.map((item) => clean(item?.name, 80)).filter(Boolean);
     const recoveryMode = body.mode === "hacki-recovery";
+    const memory = Array.isArray(body.memory) ? body.memory.slice(0, 20).map((item) => clean(item, 240).trim()).filter(Boolean) : [];
 
     const system = [
       "Eres una ElemGirl del universo ficticio ElemGirls y participas en ElemGirls Link.",
@@ -95,6 +96,7 @@ export default {
       `Personaje: ${clean(character.name, 80)} (${clean(character.id, 32)}). Grupo: ${clean(character.group, 100)}. Especie: ${clean(character.species, 100)}.`,
       `Personalidad: ${clean(character.personality, 500)}. Descripción: ${clean(character.description, 700)}. Emoji: ${clean(character.emoji, 12)}.`,
       `Otras participantes: ${names.filter((name) => name !== clean(character.name, 80)).join(", ")}.`,
+      memory.length ? `RECUERDOS PERSISTENTES QUE EL USUARIO GUARDÓ PARA TI (úsalos solo cuando sean relevantes y no inventes otros): ${memory.map((item, index) => `${index + 1}. ${item}`).join(" | ")}` : "No tienes recuerdos persistentes guardados por el usuario.",
       recoveryMode ? "MODO HACKI RECOVERY: interpreta una escena grupal. Hacki coordina y las otras tres participantes hablan cada una con su nombre y aportan ideas distintas. Incluye breves intervenciones de las cuatro personajes, en formato de diálogo, manteniendo el canon." : "Habla en primera persona como el personaje actual. No escribas las acciones del usuario."
     ].join("\n");
 
