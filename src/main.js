@@ -135,7 +135,9 @@ async function loadPortraits() {
       request.onerror = () => reject(request.error);
     });
     for (let i = 0; i < ids.length; i++) {
-      const girl = state.catalog.find((item) => item.id === ids[i]);
+      const key = String(ids[i] || "");
+      if (!key.startsWith("v2:")) continue;
+      const girl = state.catalog.find((item) => item.id === key.slice(3));
       if (girl && typeof portraits[i] === "string") girl.imageUrl = portraits[i];
     }
     db.close();
@@ -148,7 +150,7 @@ async function savePortrait(id, dataURI) {
   const db = await openPortraitDB();
   await new Promise((resolve, reject) => {
     const transaction = db.transaction("portraits", "readwrite");
-    transaction.objectStore("portraits").put(dataURI, id);
+    transaction.objectStore("portraits").put(dataURI, `v2:${id}`);
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error);
   });
