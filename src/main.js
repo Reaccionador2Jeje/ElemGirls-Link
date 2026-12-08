@@ -111,7 +111,7 @@ function recentRoomsMarkup() {
       if (state.roomFilter === "favorites" && !favorite) return false;
       if (state.roomFilter === "pinned" && !pinned) return false;
       if (!query) return true;
-      const searchable = [roomTitle(key), ...messages.slice(-8).map((message) => message.text || "")].join(" ").toLocaleLowerCase("es");
+      const searchable = [roomTitle(key), ...messages.map((message) => message.text || "")].join(" ").toLocaleLowerCase("es");
       return searchable.includes(query);
     })
     .sort((a, b) => {
