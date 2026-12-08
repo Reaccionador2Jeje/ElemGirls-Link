@@ -341,6 +341,8 @@ async function sendVoiceMessage(text) {
   const participants = [activeGirl(), ...state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean)];
   const key = conversationKey();
   const messages = state.conversations[key] || [];
+  const meta = state.roomMeta[key] || (state.roomMeta[key] = { title: "", favorite: false, pinned: false });
+  meta.updatedAt = new Date().toISOString();
   messages.push({ role: "user", text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
   state.conversations[key] = messages;
   const replies = [];
