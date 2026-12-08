@@ -146,3 +146,20 @@ body{min-height:0}
   .composer-wrap{padding:7px 14px}
   .footer{height:22px;min-height:22px;flex-basis:22px}
 }
+
+
+/* Hub 2.0 — searchable, sortable conversation library */
+.recent-rooms{display:flex;flex-direction:column;min-height:0;gap:7px}
+.room-search,.room-filter{width:100%;min-width:0;background:#171423;color:#e9e1f1;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font:inherit;font-size:9px;outline:none}
+.room-search:focus,.room-filter:focus{border-color:#bd91cb}
+#recent-rooms-list{min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+.room-entry{display:flex;align-items:center;gap:3px;border:1px solid transparent;border-radius:9px;padding:2px}
+.room-entry.active,.room-entry:hover{background:rgba(205,169,224,.09);border-color:rgba(205,169,224,.15)}
+.room-open{min-width:0;flex:1;display:flex;align-items:center;gap:7px;padding:5px 3px;border:0;background:transparent;color:#dcd4e8;text-align:left;cursor:pointer}
+.room-open .room-icon{width:23px;height:23px;flex-basis:23px;font-size:12px}
+.room-open .room-copy b{font-size:9px}
+.room-open .room-copy small{font-size:8px}
+.room-actions{display:flex;gap:1px;flex:none}
+.room-actions button{width:22px;height:24px;border:0;border-radius:6px;background:transparent;color:#a99bb8;font-size:12px;cursor:pointer}
+.room-actions button:hover{background:rgba(255,255,255,.1);color:#f3d8f0}
+@media(max-width:650px){.recent-rooms{display:none}}
