@@ -176,3 +176,16 @@ body{min-height:0}
 .memory-form textarea{width:100%;resize:vertical;min-height:70px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#171423;color:#eee8fa;font:inherit;font-size:11px;outline:none}
 .memory-form textarea:focus{border-color:#bd91cb}
 @media(max-width:650px){.header-actions #memory-open{display:none}}
+
+
+/* Link Profiles */
+.profile-modal{max-height:min(88vh,760px);overflow:auto}
+.profile-intro{font-size:11px;line-height:1.6;color:#aaa1b8;margin:0}
+.profile-form{display:flex;flex-direction:column;gap:8px}
+.profile-form label{font-size:10px;color:#c8bdd3;font-weight:700;margin-top:3px}
+.profile-form input,.profile-form textarea,.profile-form select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:#171423;color:#eee8fa;font:inherit;font-size:11px;outline:none}
+.profile-form textarea{resize:vertical;min-height:54px}
+.profile-form input:focus,.profile-form textarea:focus,.profile-form select:focus{border-color:#bd91cb}
+.profile-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:7px}
+.profile-actions .send-button,.profile-actions .outline-button{min-height:38px}
+@media(max-width:650px){.header-actions #profile-open{display:none}.profile-modal{padding:15px}}
