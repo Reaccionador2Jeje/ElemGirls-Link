@@ -38,7 +38,7 @@ function formatServerError(data, status) {
     data.code ? `Código: ${data.code}` : "",
     data.errorName ? `Tipo: ${data.errorName}` : "",
     data.detail ? `Detalle técnico: ${data.detail}` : ""
-  ].filter(Boolean).join("\\n");
+  ].filter(Boolean).join("\n");
 }
 
 export async function getGirlReply(girl, message, history, participants = [girl], mode = "chat") {
