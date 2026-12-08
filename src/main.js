@@ -12,6 +12,8 @@ const state = {
   roomMeta: {},
   roomSearch: "",
   roomFilter: "all",
+  memories: {},
+  showMemories: false,
   activeRoomId: null,
   query: "",
   filter: "Todas",
@@ -35,6 +37,7 @@ function loadSaved() {
     state.conversations = saved.conversations || {};
     state.rooms = saved.rooms && typeof saved.rooms === "object" ? saved.rooms : {};
     state.roomMeta = saved.roomMeta && typeof saved.roomMeta === "object" ? saved.roomMeta : {};
+    state.memories = saved.memories && typeof saved.memories === "object" ? saved.memories : {};
     state.activeRoomId = typeof saved.activeRoomId === "string" ? saved.activeRoomId : null;
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
     state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
@@ -45,6 +48,7 @@ function loadSaved() {
     state.conversations = {};
     state.rooms = {};
     state.roomMeta = {};
+    state.memories = {};
     state.activeRoomId = null;
     state.connectedIds = [];
     state.selectedId = null;
@@ -57,6 +61,7 @@ function save() {
     conversations: state.conversations,
     rooms: state.rooms,
     roomMeta: state.roomMeta,
+    memories: state.memories,
     activeRoomId: state.activeRoomId,
     connectedIds: state.connectedIds,
     selectedId: state.selectedId,
@@ -218,7 +223,7 @@ function chatMarkup(girl, connected, messages) {
         <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
         <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
       </div>
-      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
+      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
     </div>
     <div class="connection-bar">
       <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
@@ -242,8 +247,22 @@ function chatMarkup(girl, connected, messages) {
     </div>
     ${state.showConnect ? connectDialog() : ""}
     ${state.showRecovery ? recoveryDialog() : ""}
+    ${state.showMemories ? memoryDialog() : ""}
     ${state.voiceActive ? voiceCallDialog() : ""}
   `;
+}
+
+function memoryDialog() {
+  const girl = activeGirl();
+  if (!girl) return "";
+  const entries = state.memories[girl.id] || [];
+  return `<div class="modal-backdrop" id="memory-modal"><section class="connect-modal memory-modal">
+    <div class="modal-heading"><div><span class="eyebrow">LINK MEMORIES · ${escapeHtml(girl.id)}</span><h3>🧠 Recuerdos de ${escapeHtml(girl.name)}</h3></div><button class="icon-button" id="memory-close" aria-label="Cerrar">×</button></div>
+    <p class="memory-intro">Guarda datos que quieras que esta ElemGirl tenga presentes en futuras conversaciones. Los recuerdos se almacenan en este dispositivo y puedes editarlos o borrarlos.</p>
+    <div class="memory-list">${entries.length ? entries.map((entry,index)=>`<div class="memory-entry"><span>${escapeHtml(entry)}</span><button type="button" data-memory-remove="${index}" aria-label="Eliminar recuerdo">×</button></div>`).join("") : '<p class="room-empty">Todavía no hay recuerdos guardados.</p>'}</div>
+    <form id="memory-form" class="memory-form"><label for="memory-input">Añadir un recuerdo</label><textarea id="memory-input" maxlength="240" rows="3" placeholder="Ej.: Me gusta crear proyectos con JavaScript..." required></textarea><button class="send-button" type="submit" ${entries.length >= 20 ? "disabled" : ""}>Guardar recuerdo ↗</button></form>
+    <small class="voice-note">Máximo 20 recuerdos por ElemGirl. Evita guardar contraseñas, datos privados o información sensible.</small>
+  </section></div>`;
 }
 
 function voiceCallDialog() {
@@ -354,7 +373,7 @@ async function sendVoiceMessage(text) {
   const replies = [];
   for (const girl of participants) {
     const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
-    const result = await getGirlReply(girl, text, transcript, participants);
+    const result = await getGirlReply(girl, text, transcript, participants, "chat", state.memories[girl.id] || []);
     messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
     replies.push({ characterId: girl.id, name: girl.name, text: result.text });
     save();
@@ -482,6 +501,24 @@ function bindEvents() {
   $("#voice-stop")?.addEventListener("click", closeVoiceCall);
   $("#voice-modal")?.addEventListener("click", (event) => { if (event.target.id === "voice-modal") closeVoiceCall(); });
   $("#connect-toggle")?.addEventListener("click", () => { state.showConnect = true; render(); });
+  $("#memory-open")?.addEventListener("click", () => { state.showMemories = true; render(); });
+  $("#memory-close")?.addEventListener("click", () => { state.showMemories = false; render(); });
+  $("#memory-modal")?.addEventListener("click", (event) => { if (event.target.id === "memory-modal") { state.showMemories = false; render(); } });
+  $("#memory-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const value = $("#memory-input")?.value.trim();
+    if (!value || !state.selectedId) return;
+    const list = state.memories[state.selectedId] || (state.memories[state.selectedId] = []);
+    if (list.length >= 20) { alert("Esta ElemGirl ya tiene el máximo de 20 recuerdos."); return; }
+    if (!list.some((item) => item.toLocaleLowerCase("es") === value.toLocaleLowerCase("es"))) list.push(value);
+    save(); render(); state.showMemories = true; render();
+  });
+  $("#memory-modal")?.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-memory-remove]");
+    if (!remove || !state.selectedId) return;
+    state.memories[state.selectedId]?.splice(Number(remove.dataset.memoryRemove), 1);
+    save(); render();
+  });
   $("#recovery-open")?.addEventListener("click", () => { state.showRecovery = true; render(); });
   $("#close-recovery")?.addEventListener("click", () => { state.showRecovery = false; render(); });
   $("#recovery-modal")?.addEventListener("click", (event) => { if (event.target.id === "recovery-modal") { state.showRecovery = false; render(); } });
@@ -542,7 +579,7 @@ async function runRecoveryPhase() {
   state.busy = true; render();
   try {
     const transcript = recovery.log.map((content) => ({ role: "assistant", content }));
-    const result = await getGirlReply(hacki, prompt, transcript, [hacki, ...team], "hacki-recovery");
+    const result = await getGirlReply(hacki, prompt, transcript, [hacki, ...team], "hacki-recovery", state.memories[hacki.id] || []);
     recovery.log.push(result.text); recovery.phase += 1;
     if (recovery.phase >= RECOVERY_PHASES.length) recovery.completed = true;
     save();
