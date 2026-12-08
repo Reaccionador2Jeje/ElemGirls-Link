@@ -77,3 +77,72 @@
 .voice-modal .voice-transcript{margin-top:10px}
 .voice-modal .voice-controls{margin-top:16px}
 .voice-note{max-width:390px;margin:0 auto}
+
+
+/* Fixed viewport layout: scrolling stays inside panels */
+html,body,#app{width:100%;height:100%;min-height:0;overflow:hidden}
+body{min-height:0}
+.shell{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.topbar{height:68px;min-height:68px;flex:0 0 68px}
+.workspace{height:0;min-height:0;flex:1;padding:14px 22px;overflow:hidden;align-items:stretch}
+.sidebar,.chat-area{height:100%;min-height:0;max-height:100%;overflow:hidden}
+.sidebar{min-width:0}
+.girl-list{min-height:0;overscroll-behavior:contain}
+#recent-rooms-list{min-height:0;max-height:170px;overflow:auto;overscroll-behavior:contain}
+.chat-area{min-width:0}
+.messages{min-height:0;overscroll-behavior:contain}
+.footer{height:28px;min-height:28px;flex:0 0 28px;padding:0 24px 8px;align-items:center}
+.welcome{min-height:0}
+.loading-screen,.error-screen{height:100dvh;min-height:0;overflow:auto}
+.modal-backdrop{overflow:auto}
+.connect-modal,.recovery-modal,.voice-modal{max-height:calc(100% - 12px);overflow:auto}
+
+@media(max-width:850px){
+  .workspace{padding:10px;gap:10px}
+  .sidebar,.chat-area{min-height:0}
+}
+@media(max-width:650px){
+  .topbar{height:56px;min-height:56px;flex-basis:56px;padding:0 12px}
+  .workspace{display:flex;flex-direction:column;height:0;min-height:0;flex:1;padding:8px;gap:8px}
+  .sidebar{flex:0 0 31%;height:31%;max-height:none;min-height:0}
+  .side-heading{padding:8px 12px 6px}
+  .side-heading h1{font-size:15px}
+  .searchbox{height:32px;margin-bottom:7px}
+  .filter-wrap{padding-bottom:6px}
+  .girl-list{min-height:0;overflow:auto}
+  .recent-rooms{display:none}
+  .chat-area{flex:1 1 0;height:0;min-height:0}
+  .chat-header{flex:0 0 auto;padding:8px 10px;gap:6px}
+  .chat-person{gap:8px}
+  .profile-avatar{width:36px;height:40px}
+  .chat-person h2{font-size:13px}
+  .chat-person p{display:none}
+  .header-actions{gap:4px}
+  .header-actions .outline-button{padding:7px 6px;font-size:8px}
+  .header-actions .icon-button{width:29px;height:29px}
+  .connection-bar{flex:0 0 auto;min-height:48px;padding:6px 9px}
+  .connection-icon{width:27px;height:27px}
+  .connection-avatars{max-height:34px;overflow:auto}
+  .messages{flex:1 1 0;min-height:0;padding:10px;gap:10px}
+  .composer-wrap{flex:0 0 auto;padding:7px 9px}
+  .composer-hint{margin-bottom:5px}
+  .composer input{padding:9px}
+  .footer{height:20px;min-height:20px;flex-basis:20px;padding:0 10px 4px}
+  .footer span:nth-child(2){display:none}
+  .welcome{padding:14px;min-height:0;overflow:auto}
+  .welcome-orbit{width:90px;height:90px;margin-bottom:12px}
+  .welcome-core{width:48px;height:48px;border-radius:16px;font-size:16px}
+  .welcome h2{font-size:23px;margin:7px 0}
+  .welcome p{font-size:10px;margin:5px 0}
+  .welcome-stats{gap:12px;margin:12px 0}
+}
+@media(max-height:560px) and (min-width:651px){
+  .topbar{height:54px;min-height:54px;flex-basis:54px}
+  .workspace{padding:7px 14px;gap:10px}
+  .side-heading{padding:10px 14px 8px}
+  .chat-header{padding:10px 14px}
+  .connection-bar{min-height:48px;padding:6px 12px}
+  .messages{padding:10px 16px;gap:8px}
+  .composer-wrap{padding:7px 14px}
+  .footer{height:22px;min-height:22px;flex-basis:22px}
+}
