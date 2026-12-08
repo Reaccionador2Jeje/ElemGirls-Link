@@ -605,7 +605,7 @@ async function sendMessage(event) {
       // Cada personaje recibe también las respuestas anteriores de la sala,
       // para que las ElemGirls puedan reaccionar entre ellas y no solo al usuario.
       const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
-      const result = await getGirlReply(girl, text, transcript, participants);
+      const result = await getGirlReply(girl, text, transcript, participants, "chat", state.memories[girl.id] || []);
       messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
       save();
       render();
