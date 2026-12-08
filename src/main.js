@@ -10,7 +10,9 @@ const state = {
   conversations: {},
   query: "",
   filter: "Todas",
-  busy: false
+  busy: false,
+  showRecovery: false,
+  recovery: { team: ["", "", ""], phase: 0, completed: false, log: [] }
 };
 
 const app = document.querySelector("#app");
@@ -24,16 +26,20 @@ function loadSaved() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     state.conversations = saved.conversations || {};
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
+    const recovery = saved.recovery && typeof saved.recovery === "object" ? saved.recovery : {};
+    state.recovery = { team: Array.isArray(recovery.team) ? recovery.team.slice(0, 3) : ["", "", ""], phase: Math.max(0, Math.min(4, Number(recovery.phase) || 0)), completed: Boolean(recovery.completed), log: Array.isArray(recovery.log) ? recovery.log.slice(-12) : [] };
   } catch {
     state.conversations = {};
     state.connectedIds = [];
+    state.recovery = { team: ["", "", ""], phase: 0, completed: false, log: [] };
   }
 }
 
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     conversations: state.conversations,
-    connectedIds: state.connectedIds
+    connectedIds: state.connectedIds,
+    recovery: state.recovery
   }));
 }
 
@@ -119,7 +125,7 @@ function chatMarkup(girl, connected, messages) {
         <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
         <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
       </div>
-      <div class="header-actions"><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
+      <div class="header-actions"><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
     </div>
     <div class="connection-bar">
       <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
@@ -142,6 +148,7 @@ function chatMarkup(girl, connected, messages) {
       <div class="mode-note">${AI_ENABLED ? '<span class="ai-indicator"></span> IA generativa conectada · Cloudflare Workers AI' : '<span class="local-indicator"></span> Modo local de demostración'}</div>
     </div>
     ${state.showConnect ? connectDialog() : ""}
+    ${state.showRecovery ? recoveryDialog() : ""}
   `;
 }
 
@@ -155,6 +162,33 @@ function messageMarkup(message) {
 function connectDialog() {
   const connected = new Set(state.connectedIds);
   return `<div class="modal-backdrop" id="connect-modal"><section class="connect-modal"><div class="modal-heading"><div><span class="eyebrow">SALA COMPARTIDA</span><h3>Conectar ElemGirls</h3></div><button class="icon-button" id="close-connect" aria-label="Cerrar">×</button></div><p>Elige qué chicas podrán participar en esta conversación. Puedes conectar hasta 5 a la vez.</p><div class="connect-options">${state.catalog.filter((item) => item.id !== state.selectedId).map((item) => `<label class="connect-option"><input type="checkbox" value="${item.id}" ${connected.has(item.id) ? "checked" : ""}><span class="mini-avatar" style="--girl-color:${item.color}"><img src="${item.imageUrl}" alt=""></span><span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.group)}</small></span></label>`).join("")}</div><div class="modal-actions"><span id="selected-count">${connected.size}/5 conectadas</span><button class="send-button" id="save-connections">Guardar conexiones <span>↗</span></button></div></section></div>`;
+}
+
+const RECOVERY_PHASES = [
+  { title: "Diagnóstico del núcleo", task: "Analicen el núcleo de Hacki, identifiquen qué módulos fallan y expliquen un diagnóstico claro." },
+  { title: "Reparación del código", task: "Diseñen una reparación segura para los módulos detectados. Expliquen cómo colaboran las especialistas." },
+  { title: "Recuperación de memoria", task: "Ayuden a Hacki a reconstruir recuerdos importantes de Lumina sin inventar hechos del canon." },
+  { title: "Verificación final", task: "Comprueben que los sistemas principales funcionan, hagan una prueba final y celebren el trabajo en equipo." }
+];
+
+function recoveryDialog() {
+  const hacki = state.catalog.find((girl) => girl.id === "EG-007");
+  const recovery = state.recovery;
+  const roles = ["Analista de diagnóstico", "Especialista de reparación", "Verificadora del sistema"];
+  const available = state.catalog.filter((girl) => girl.id !== "EG-007");
+  const phase = RECOVERY_PHASES[Math.min(recovery.phase, 3)];
+  return `<div class="modal-backdrop recovery-backdrop" id="recovery-modal"><section class="connect-modal recovery-modal">
+    <div class="modal-heading"><div><span class="eyebrow">MISIÓN ESPECIAL · EG-007</span><h3>🤖 Hacki Recovery Protocol</h3></div><button class="icon-button" id="close-recovery" aria-label="Cerrar">×</button></div>
+    <p>Hacki necesita ayuda. Reúne a tres ElemGirls expertas para diagnosticar sus fallos, reparar sus sistemas y recuperar su memoria.</p>
+    <div class="recovery-hacki"><span class="recovery-robot">🤖</span><div><b>${escapeHtml(hacki?.name || "Hacki")}</b><small>Directora del protocolo · Tecnología</small></div><span class="recovery-status">${recovery.completed ? "SISTEMA RESTAURADO" : `FASE ${recovery.phase + 1}/4`}</span></div>
+    <div class="recovery-team">${roles.map((role, index) => `<label class="recovery-role"><span>${index + 1}. ${role}</span><select data-recovery-team="${index}"><option value="">Seleccionar ElemGirl...</option>${available.map((girl) => `<option value="${girl.id}" ${recovery.team[index] === girl.id ? "selected" : ""}>${escapeHtml(girl.name)} · ${escapeHtml(girl.group)}</option>`).join("")}</select></label>`).join("")}</div>
+    <div class="recovery-progress"><div class="recovery-progress-head"><b>Progreso de recuperación</b><span>${recovery.completed ? "4/4" : `${recovery.phase}/4`}</span></div><div class="recovery-progress-track"><i style="width:${(recovery.completed ? 4 : recovery.phase) * 25}%"></i></div>
+      <div class="recovery-phases">${RECOVERY_PHASES.map((item, index) => `<span class="${index < recovery.phase || recovery.completed ? "done" : index === recovery.phase ? "current" : ""}">${index < recovery.phase || recovery.completed ? "✓" : index + 1} ${item.title}</span>`).join("")}</div>
+    </div>
+    <div class="recovery-current"><span class="eyebrow">SIGUIENTE OBJETIVO</span><b>${recovery.completed ? "¡Hacki está de vuelta!" : phase.title}</b><small>${recovery.completed ? "El equipo completó las cuatro fases." : phase.task}</small></div>
+    ${recovery.log.length ? `<div class="recovery-log"><b>Último informe de Hacki</b><p>${escapeHtml(recovery.log[recovery.log.length - 1])}</p></div>` : ""}
+    <div class="modal-actions"><button class="outline-button" id="reset-recovery">Reiniciar</button><button class="send-button" id="run-recovery" ${state.busy || recovery.completed ? "disabled" : ""}>${state.busy ? "Trabajando..." : recovery.completed ? "Protocolo completado ✓" : recovery.phase === 0 ? "Iniciar protocolo ↗" : "Ejecutar siguiente fase ↗"}</button></div>
+  </section></div>`;
 }
 
 function bindEvents() {
@@ -175,6 +209,23 @@ function bindEvents() {
     render();
   });
   $("#connect-toggle")?.addEventListener("click", () => { state.showConnect = true; render(); });
+  $("#recovery-open")?.addEventListener("click", () => { state.showRecovery = true; render(); });
+  $("#close-recovery")?.addEventListener("click", () => { state.showRecovery = false; render(); });
+  $("#recovery-modal")?.addEventListener("click", (event) => { if (event.target.id === "recovery-modal") { state.showRecovery = false; render(); } });
+  $("#recovery-modal")?.addEventListener("change", (event) => {
+    const select = event.target.closest("[data-recovery-team]");
+    if (!select) return;
+    const index = Number(select.dataset.recoveryTeam);
+    const value = select.value;
+    if (value && state.recovery.team.some((id, i) => i !== index && id === value)) { select.value = ""; return; }
+    state.recovery.team[index] = value;
+    save();
+  });
+  $("#run-recovery")?.addEventListener("click", runRecoveryPhase);
+  $("#reset-recovery")?.addEventListener("click", () => {
+    state.recovery = { team: ["", "", ""], phase: 0, completed: false, log: [] };
+    save(); render();
+  });
   $("#close-connect")?.addEventListener("click", () => { state.showConnect = false; render(); });
   $("#connect-modal")?.addEventListener("click", (event) => { if (event.target.id === "connect-modal") { state.showConnect = false; render(); } });
   $("#connect-modal")?.addEventListener("change", (event) => {
@@ -200,6 +251,26 @@ function bindEvents() {
     render();
   });
   $("#message-form")?.addEventListener("submit", sendMessage);
+}
+
+async function runRecoveryPhase() {
+  const recovery = state.recovery;
+  if (state.busy || recovery.completed) return;
+  const team = recovery.team.map((id) => state.catalog.find((girl) => girl.id === id)).filter(Boolean);
+  if (team.length !== 3 || new Set(recovery.team).size !== 3) { alert("Selecciona tres ElemGirls diferentes para formar el equipo de recuperación."); return; }
+  const hacki = state.catalog.find((girl) => girl.id === "EG-007");
+  if (!hacki) { alert("No se encontró a Hacki (EG-007) en el catálogo oficial."); return; }
+  const phase = RECOVERY_PHASES[recovery.phase];
+  const prompt = `HACKI RECOVERY PROTOCOL — FASE ${recovery.phase + 1}/4: ${phase.title}. ${phase.task} Equipo: ${team.map((girl, i) => `${girl.name} (${["analista", "especialista", "verificadora"][i]})`).join("; ")}. Escribe una escena breve de colaboración en español: Hacki lidera y cada una de las tres expertas aporta una intervención diferenciada. Mantén el canon y termina con el resultado de esta fase. No afirmes que el protocolo completo terminó hasta la fase 4.`;
+  state.busy = true; render();
+  try {
+    const transcript = recovery.log.map((content) => ({ role: "assistant", content }));
+    const result = await getGirlReply(hacki, prompt, transcript, [hacki, ...team], "hacki-recovery");
+    recovery.log.push(result.text); recovery.phase += 1;
+    if (recovery.phase >= RECOVERY_PHASES.length) recovery.completed = true;
+    save();
+  } catch (error) { recovery.log.push(`Error de fase: ${error.message}`); save(); }
+  finally { state.busy = false; render(); }
 }
 
 async function sendMessage(event) {
