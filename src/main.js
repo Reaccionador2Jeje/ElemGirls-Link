@@ -405,11 +405,15 @@ function bindEvents() {
   });
   $("#save-connections")?.addEventListener("click", () => {
     state.connectedIds = [...$("#connect-modal").querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value);
+    if (state.activeRoomId && state.rooms[state.activeRoomId]) state.rooms[state.activeRoomId].connectedIds = [...state.connectedIds];
     state.showConnect = false;
+    save();
     render();
   });
   document.querySelectorAll("[data-remove]").forEach((button) => button.addEventListener("click", () => {
     state.connectedIds = state.connectedIds.filter((id) => id !== button.dataset.remove);
+    if (state.activeRoomId && state.rooms[state.activeRoomId]) state.rooms[state.activeRoomId].connectedIds = [...state.connectedIds];
+    save();
     render();
   }));
   $("#clear-chat")?.addEventListener("click", () => {
