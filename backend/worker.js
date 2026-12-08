@@ -163,6 +163,11 @@ export default {
       const emoji = clean(character.emoji, 16).trim();
       const color = /^#[0-9a-fA-F]{6}$/.test(character.color) ? character.color : "";
       const visualStyle = clean(body?.style, 120).trim();
+      const rawBible = character.visualBible && typeof character.visualBible === "object" ? character.visualBible : {};
+      const visualBible = {};
+      for (const key of ["bodyMaterial","skin","hair","eyes","outfit","anatomy","svgLabel"]) visualBible[key] = clean(rawBible[key], 240);
+      visualBible.palette = Array.isArray(rawBible.palette) ? rawBible.palette.slice(0, 24).map((item) => clean(item, 12)).join(", ") : "";
+      visualBible.gradients = rawBible.gradients && typeof rawBible.gradients === "object" ? Object.entries(rawBible.gradients).slice(0, 5).map(([key, value]) => clean(key, 30) + ": " + (Array.isArray(value) ? value.slice(0, 6).map((item) => clean(item, 12)).join("/") : "")).join("; ") : "";
       const motif = visualMotif(character);
       const foxRule = id === "EG-059"
         ? "Official fox character Kitsuna: fox ears and one fox tail are appropriate."
@@ -173,7 +178,10 @@ export default {
         "Official symbol: " + (emoji || "none") + ". Official visual motif: " + motif + ".",
         "Official group: " + group + ". Official species: " + species + ".",
         color ? "Signature accent color: " + color + "; use it in clothing, accessories and background." : "",
-        "Give this character a unique hairstyle, hair color, eye color, outfit silhouette, accessories and background composition; do not reuse another character's design.",
+        "OFFICIAL VISUAL BIBLE: " + JSON.stringify(visualBible) + ".",
+        "Respect the official SVG palette and visible design. The element symbol controls motifs and effects, not the character body material.",
+        "Only use non-human body material, unusual skin, animal anatomy or fantasy creature traits when explicitly established by the official reference. If body material is unspecified, preserve visible organic humanoid skin and anatomy. Clothing must look like fabric unless the official design shows otherwise.",
+        "Give this character a unique hairstyle, hair color, eye color, outfit silhouette, accessories and background composition; do not reuse another character design.",
         foxRule,
         "No generic fox-girl, kitsune, catgirl, wolfgirl, animal ears or tail unless explicitly specified by this character's official species and motif.",
         "Character name: " + name + ". Character ID: " + id + ".",
