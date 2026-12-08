@@ -3,7 +3,7 @@
 Sitio oficial de chatbots conectables del universo ElemGirls. Es un proyecto independiente del videojuego **ElemGirls**.
 
 ## Funciones
-- Catálogo oficial de 100 personajes (EG-001 a EG-100), cargado directamente desde el repositorio [ElemGirls](https://github.com/Reaccionador2Jeje/ElemGirls).
+- Catálogo oficial de 100 personajes (EG-001 a EG-100), leído directamente desde el mismo archivo `src/catalog.json` del repositorio [ElemGirls](https://github.com/Reaccionador2Jeje/ElemGirls). No se mantiene una copia paralela: nombres, grupos, personalidad, descripción, colores, emojis y rutas de retratos proceden de esas fichas.
 - Conversaciones individuales por personaje.
 - Salas compartidas: conecta hasta cinco chicas adicionales a una conversación.
 - Historial local persistente por sala mediante localStorage.
