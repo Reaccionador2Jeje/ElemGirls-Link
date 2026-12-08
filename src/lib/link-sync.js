@@ -49,6 +49,7 @@ export async function fetchLinkSync() {
   return data;
 }
 export async function linkSyncNow(payload) {
+  clearTimeout(syncTimer);
   if(syncing) return;
   syncing=true;
   try {
