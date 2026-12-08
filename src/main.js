@@ -12,6 +12,8 @@ const state = {
   filter: "Todas",
   busy: false,
   showRecovery: false,
+  voiceActive: false,
+  voiceRecognition: null,
   recovery: { team: ["", "", ""], phase: 0, completed: false, log: [] }
 };
 
@@ -157,7 +159,7 @@ function chatMarkup(girl, connected, messages) {
         <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
         <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
       </div>
-      <div class="header-actions"><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
+      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
     </div>
     <div class="connection-bar">
       <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
@@ -181,7 +183,99 @@ function chatMarkup(girl, connected, messages) {
     </div>
     ${state.showConnect ? connectDialog() : ""}
     ${state.showRecovery ? recoveryDialog() : ""}
+    ${state.voiceActive ? voiceCallDialog() : ""}
   `;
+}
+
+function voiceCallDialog() {
+  const girl = activeGirl();
+  return `<div class="modal-backdrop voice-backdrop" id="voice-modal"><section class="connect-modal voice-modal">
+    <div class="modal-heading"><div><span class="eyebrow">ELEM GIRLS LINK · VOZ IA</span><h3>☎ Llamada con ${escapeHtml(girl?.name || "ElemGirl")}</h3></div><button class="icon-button" id="voice-close" aria-label="Cerrar">×</button></div>
+    <div class="voice-avatar" style="--girl-color:${girl?.color || "#c6b4ff"}"><img src="${girl?.imageUrl || ""}" alt=""></div>
+    <p id="voice-status" class="voice-status">Pulsa el micrófono para comenzar a hablar.</p>
+    <div class="voice-transcript" id="voice-transcript">La conversación aparecerá aquí.</div>
+    <div class="voice-controls"><button class="voice-mic" id="voice-mic" aria-label="Hablar">🎙</button><button class="outline-button" id="voice-stop">Finalizar llamada</button></div>
+    <small class="voice-note">La voz se procesa en este navegador y el mensaje se envía al servicio de IA de ElemGirls Link. El navegador puede solicitar permiso para usar el micrófono.</small>
+  </section></div>`;
+}
+
+function speakReply(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "es-CL";
+  utterance.rate = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
+async function startVoiceRecognition() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const status = $("#voice-status");
+  const transcript = $("#voice-transcript");
+  if (!Recognition) {
+    status.textContent = "Este navegador no ofrece reconocimiento de voz. Prueba con Chrome o Chromium actualizado.";
+    return;
+  }
+  const recognition = new Recognition();
+  state.voiceRecognition = recognition;
+  recognition.lang = "es-CL";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  status.textContent = "Escuchando... habla cuando estés listo.";
+  $("#voice-mic").classList.add("listening");
+  let finalText = "";
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const phrase = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalText += phrase;
+      else interim += phrase;
+    }
+    transcript.textContent = (finalText + " " + interim).trim();
+  };
+  recognition.onerror = (event) => { status.textContent = `No se pudo reconocer la voz: ${event.error}.`; };
+  recognition.onend = async () => {
+    $("#voice-mic")?.classList.remove("listening");
+    state.voiceRecognition = null;
+    const spoken = finalText.trim();
+    if (!spoken || !state.voiceActive) { if (state.voiceActive) status.textContent = "No se detectó voz. Puedes intentarlo otra vez."; return; }
+    status.textContent = "Enviando tu mensaje a la IA...";
+    try {
+      const reply = await sendVoiceMessage(spoken);
+      if (!state.voiceActive) return;
+      transcript.textContent = `Tú: ${spoken}\n\n${activeGirl()?.name || "ElemGirl"}: ${reply}`;
+      status.textContent = "Respuesta recibida. Puedes volver a hablar.";
+      speakReply(reply);
+    } catch (error) {
+      status.textContent = `Error de IA: ${error.message}`;
+    }
+  };
+  recognition.start();
+}
+
+async function sendVoiceMessage(text) {
+  const participants = [activeGirl(), ...state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean)];
+  const key = conversationKey();
+  const messages = state.conversations[key] || [];
+  messages.push({ role: "user", text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
+  state.conversations[key] = messages;
+  let firstReply = "";
+  for (const girl of participants) {
+    const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
+    const result = await getGirlReply(girl, text, transcript, participants);
+    messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
+    if (!firstReply) firstReply = result.text;
+    save();
+  }
+  return firstReply;
+}
+
+function closeVoiceCall() {
+  state.voiceActive = false;
+  state.voiceRecognition?.stop();
+  state.voiceRecognition = null;
+  window.speechSynthesis?.cancel();
+  render();
 }
 
 function messageMarkup(message) {
@@ -250,6 +344,17 @@ function bindEvents() {
     state.showConnect = false;
     render();
   });
+  $("#new-chat")?.addEventListener("click", () => {
+    if (!state.selectedId) return;
+    delete state.conversations[conversationKey()];
+    save();
+    render();
+  });
+  $("#voice-call")?.addEventListener("click", () => { state.voiceActive = true; render(); });
+  $("#voice-mic")?.addEventListener("click", startVoiceRecognition);
+  $("#voice-close")?.addEventListener("click", closeVoiceCall);
+  $("#voice-stop")?.addEventListener("click", closeVoiceCall);
+  $("#voice-modal")?.addEventListener("click", (event) => { if (event.target.id === "voice-modal") closeVoiceCall(); });
   $("#connect-toggle")?.addEventListener("click", () => { state.showConnect = true; render(); });
   $("#recovery-open")?.addEventListener("click", () => { state.showRecovery = true; render(); });
   $("#close-recovery")?.addEventListener("click", () => { state.showRecovery = false; render(); });
