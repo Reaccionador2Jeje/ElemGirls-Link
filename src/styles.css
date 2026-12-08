@@ -268,3 +268,12 @@ body{min-height:0}
   }
   .sidebar-foot{flex:0 0 auto}
 }
+
+
+/* AI-generated character portrait action */
+.header-actions{flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.portrait-button{border-color:rgba(242,168,213,.32);background:rgba(242,168,213,.09);color:#ffd7ec}
+.portrait-button:hover{border-color:var(--pink);background:rgba(242,168,213,.16)}
+.portrait-button:disabled{opacity:.65;cursor:wait}
+.profile-avatar img,.mini-avatar img,.hello-avatar img,.voice-avatar img{object-fit:cover}
+@media(max-width:900px){.header-actions{gap:6px}.header-actions .outline-button{padding:8px 9px;font-size:10px}}
