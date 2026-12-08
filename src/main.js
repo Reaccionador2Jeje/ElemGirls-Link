@@ -4,6 +4,8 @@ import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
 import { beginLinkLogin, finishLinkLogin, linkLogout, linkSyncNow, fetchLinkSync, queueLinkSync, getLinkSyncStatus } from "./lib/link-sync.js";
 
 const STORAGE_KEY = "elemgirls-link-v1";
+const IMAGE_ENDPOINT = (import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://elemgirls-link-ai.cristopheriguaran-7.workers.dev/api/chat").replace(/\\/api\\/chat\\/?$/, "/api/image");
+const IMAGE_DB_NAME = "elemgirls-link-portraits";
 const state = {
   catalog: [],
   selectedId: null,
@@ -24,6 +26,7 @@ const state = {
   query: "",
   filter: "Todas",
   busy: false,
+  imageBusyId: null,
   showRecovery: false,
   voiceActive: false,
   voiceRecognition: null,
@@ -105,6 +108,87 @@ function mergeSyncPayload(remote) {
   state.voiceName = local.voiceName || remote.voiceName || "";
   state.recovery = local.recovery?.log?.length ? local.recovery : (remote.recovery || local.recovery);
 }
+
+function openPortraitDB() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("Este navegador no permite guardar retratos localmente."));
+    const request = indexedDB.open(IMAGE_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("portraits")) request.result.createObjectStore("portraits");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("No se pudo abrir el almacenamiento de retratos."));
+  });
+}
+
+async function loadPortraits() {
+  try {
+    const db = await openPortraitDB();
+    const portraits = await new Promise((resolve, reject) => {
+      const request = db.transaction("portraits", "readonly").objectStore("portraits").getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+    const ids = await new Promise((resolve, reject) => {
+      const request = db.transaction("portraits", "readonly").objectStore("portraits").getAllKeys();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+    for (let i = 0; i < ids.length; i++) {
+      const girl = state.catalog.find((item) => item.id === ids[i]);
+      if (girl && typeof portraits[i] === "string") girl.imageUrl = portraits[i];
+    }
+    db.close();
+  } catch (error) {
+    console.warn("Retratos guardados no disponibles:", error);
+  }
+}
+
+async function savePortrait(id, dataURI) {
+  const db = await openPortraitDB();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction("portraits", "readwrite");
+    transaction.objectStore("portraits").put(dataURI, id);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+}
+
+async function generatePortrait() {
+  const girl = activeGirl();
+  if (!girl || state.imageBusyId) return;
+  state.imageBusyId = girl.id;
+  render();
+  try {
+    const response = await fetch(IMAGE_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        character: {
+          id: girl.id,
+          name: girl.name,
+          personality: girl.personality,
+          description: girl.description
+        },
+        style: "soft pastel fantasy anime illustration, consistent character sheet quality"
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Cloudflare Workers AI respondió HTTP ${response.status}.`);
+    if (!result.image) throw new Error("El modelo no devolvió una imagen.");
+    const dataURI = `data:${result.mimeType || "image/jpeg"};base64,${result.image}`;
+    girl.imageUrl = dataURI;
+    try { await savePortrait(girl.id, dataURI); }
+    catch (storageError) { console.warn("No se pudo guardar el retrato:", storageError); }
+  } catch (error) {
+    alert(`No se pudo generar el retrato de ${girl.name}: ${error.message}`);
+  } finally {
+    state.imageBusyId = null;
+    render();
+  }
+}
+
 function activeGirl() {
   return state.catalog.find((girl) => girl.id === state.selectedId);
 }
@@ -266,7 +350,7 @@ function chatMarkup(girl, connected, messages) {
         <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
         <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
       </div>
-      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button" id="profile-open">👤 Perfil</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
+      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button portrait-button" id="generate-portrait" ${state.imageBusyId === girl.id ? "disabled" : ""}>${state.imageBusyId === girl.id ? "◌ Generando..." : "✨ Generar retrato"}</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button" id="profile-open">👤 Perfil</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
     </div>
     <div class="connection-bar">
       <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
@@ -556,6 +640,7 @@ function bindEvents() {
     render();
   });
   $("#voice-call")?.addEventListener("click", () => { state.voiceActive = true; render(); populateVoicePicker(); if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoicePicker; });
+  $("#generate-portrait")?.addEventListener("click", generatePortrait);
   $("#voice-select")?.addEventListener("change", (event) => { state.voiceName = event.target.value; save(); });
   $("#voice-mic")?.addEventListener("click", startVoiceRecognition);
   $("#voice-close")?.addEventListener("click", closeVoiceCall);
@@ -719,6 +804,7 @@ async function start() {
   app.innerHTML = '<div class="loading-screen"><div class="loading-logo">✦</div><b>ElemGirls Link</b><span>Conectando con Lumina...</span></div>';
   try {
     state.catalog = await loadCatalog();
+    await loadPortraits();
     state.selectedId = state.catalog.some((girl) => girl.id === state.selectedId)
       ? state.selectedId
       : state.catalog[5]?.id || state.catalog[0].id;
