@@ -45,6 +45,13 @@ export default {
       return json({ error: "Ruta no encontrada." }, 404);
     }
 
+    // Per-IP quota: 12 chat requests per minute.
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const quota = await env.CHAT_LIMITER.limit({ key: clientIp });
+    if (!quota.success) {
+      return json({ error: "Has enviado muchos mensajes muy rápido. Espera un minuto e inténtalo de nuevo.", code: "RATE_LIMITED" }, 429);
+    }
+
     let body;
     try {
       body = await request.json();
