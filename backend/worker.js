@@ -51,7 +51,7 @@ export default {
       const character = body?.character || {};
       const id = clean(character.id, 16);
       const name = clean(character.name, 80).trim();
-      if (!/^EG-\\d{3}$/.test(id) || !name) {
+      if (!/^EG-\d{3}$/.test(id) || !name) {
         return json({ error: "Falta una ficha de ElemGirl válida." }, 400, origin);
       }
 
