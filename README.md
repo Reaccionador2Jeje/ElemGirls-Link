@@ -27,7 +27,7 @@ El endpoint de producción es:
 - Health check: `/health`
 - Ruta de conversación: `POST /api/chat`
 
-El Worker usa el binding privado `AI` de Cloudflare Workers AI. No se necesita una API key en el frontend. El prompt se construye con la ficha oficial de cada personaje y el historial reciente de la sala.
+El código desplegado se mantiene en `backend/worker.js`. El Worker usa el binding privado `AI` de Cloudflare Workers AI. No se necesita una API key en el frontend. El prompt se construye con la ficha oficial de cada personaje y el historial reciente de la sala.
 
 Para cambiar el endpoint en otro entorno, define `VITE_ELEMGIRLS_AI_ENDPOINT` durante la compilación. No guardes claves privadas en variables `VITE_*`.
 
