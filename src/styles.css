@@ -189,3 +189,17 @@ body{min-height:0}
 .profile-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:7px}
 .profile-actions .send-button,.profile-actions .outline-button{min-height:38px}
 @media(max-width:650px){.header-actions #profile-open{display:none}.profile-modal{padding:15px}}
+
+
+/* Link Sync · AtDev Accounts */
+.sync-account-button{border:1px solid rgba(186,151,226,.34);background:rgba(130,92,169,.13);color:#e7d5fa;border-radius:999px;padding:7px 11px;font:inherit;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sync-account-button:hover{background:rgba(130,92,169,.24);border-color:rgba(186,151,226,.6)}
+.account-modal{max-width:460px}
+.account-identity{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(160,128,200,.07)}
+.account-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#b68bd8,#7064b8);color:#fff;font-size:19px}
+.account-identity b,.account-identity small{display:block}
+.account-identity b{font-size:13px;color:#f3eafa}
+.account-identity small{font-size:10px;color:#a99eb7;margin-top:3px}
+.sync-status{font-size:11px;color:#c9b6df;line-height:1.5;padding:10px 12px;background:rgba(142,112,178,.09);border-radius:9px}
+.account-login{width:100%;margin-top:8px}
+@media(max-width:650px){.topbar-right .saved-label,.topbar-right .top-divider{display:none}.sync-account-button{font-size:9px;padding:6px 8px}}
