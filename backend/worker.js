@@ -1,15 +1,28 @@
-const ORIGIN = "https://reaccionador2jeje.github.io";
+const ALLOWED_ORIGINS = new Set([
+  "https://reaccionador2jeje.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173"
+]);
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
-function json(data, status = 200) {
+function corsHeaders(origin) {
+  const headers = {
+    "access-control-allow-methods": "POST, OPTIONS, GET",
+    "access-control-allow-headers": "content-type",
+    "vary": "Origin"
+  };
+  if (ALLOWED_ORIGINS.has(origin)) headers["access-control-allow-origin"] = origin;
+  return headers;
+}
+
+function json(data, status = 200, origin = "") {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "access-control-allow-origin": ORIGIN,
-      "access-control-allow-methods": "POST, OPTIONS, GET",
-      "access-control-allow-headers": "content-type",
-      "vary": "Origin"
+      ...corsHeaders(origin)
     }
   });
 }
@@ -23,46 +36,46 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
-    if (origin && origin !== ORIGIN) return json({ error: "Origen no permitido." }, 403);
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      return json({ error: "Origen no permitido." }, 403);
+    }
 
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
         headers: {
-          "access-control-allow-origin": ORIGIN,
-          "access-control-allow-methods": "POST, OPTIONS, GET",
-          "access-control-allow-headers": "content-type",
+          ...corsHeaders(origin),
           "access-control-max-age": "86400"
         }
       });
     }
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "ElemGirls Link AI", model: MODEL, status: "ready" });
+      return json({ ok: true, service: "ElemGirls Link AI", model: MODEL, status: "ready" }, 200, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/api/chat") {
-      return json({ error: "Ruta no encontrada." }, 404);
+      return json({ error: "Ruta no encontrada." }, 404, origin);
     }
 
     // Per-IP quota: 12 chat requests per minute.
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     const quota = await env.CHAT_LIMITER.limit({ key: clientIp });
     if (!quota.success) {
-      return json({ error: "Has enviado muchos mensajes muy rápido. Espera un minuto e inténtalo de nuevo.", code: "RATE_LIMITED" }, 429);
+      return json({ error: "Has enviado muchos mensajes muy rápido. Espera un minuto e inténtalo de nuevo.", code: "RATE_LIMITED" }, 429, origin);
     }
 
     let body;
     try {
       body = await request.json();
     } catch {
-      return json({ error: "JSON inválido." }, 400);
+      return json({ error: "JSON inválido." }, 400, origin);
     }
 
     const character = body?.character;
     const message = clean(body?.message, 1200).trim();
     if (!character || !clean(character.id, 32) || !clean(character.name, 80) || !message) {
-      return json({ error: "Faltan character o message." }, 400);
+      return json({ error: "Faltan character o message." }, 400, origin);
     }
 
     const participants = Array.isArray(body.participants) ? body.participants.slice(0, 6) : [character];
@@ -98,13 +111,13 @@ export default {
         temperature: 0.8
       });
       const reply = clean(result?.response ?? result?.result?.response, 1800).trim();
-      if (!reply) return json({ error: "El modelo no devolvió texto." }, 502);
-      return json({ reply, model: MODEL, mode: "ai" });
+      if (!reply) return json({ error: "El modelo no devolvió texto." }, 502, origin);
+      return json({ reply, model: MODEL, mode: "ai" }, 200, origin);
     } catch (error) {
       return json({
         error: "El motor de IA no pudo generar una respuesta.",
         detail: clean(error?.message, 300)
-      }, 502);
+      }, 502, origin);
     }
   }
 };
