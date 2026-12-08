@@ -41,7 +41,7 @@ function formatServerError(data, status) {
   ].filter(Boolean).join("\n");
 }
 
-export async function getGirlReply(girl, message, history, participants = [girl], mode = "chat") {
+export async function getGirlReply(girl, message, history, participants = [girl], mode = "chat", memory = []) {
   if (ENDPOINT) {
     let response;
     try {
@@ -55,7 +55,8 @@ export async function getGirlReply(girl, message, history, participants = [girl]
           message,
           history: history.slice(-16),
           product: "ElemGirls Link",
-          mode
+          mode,
+          memory: Array.isArray(memory) ? memory.slice(0, 20) : []
         })
       });
     } catch (error) {
