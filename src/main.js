@@ -179,7 +179,13 @@ function render() {
               </button>`).join("") || '<p class="empty-list">No encontramos personajes con esa búsqueda.</p>'}
           </div>
           <section class="recent-rooms">
-            <div class="rooms-heading"><span class="eyebrow">TU ACTIVIDAD</span><span>RECENTES</span></div>
+            <div class="rooms-heading"><span class="eyebrow">TU ACTIVIDAD</span><span>CONVERSACIONES</span></div>
+            <input id="room-search" class="room-search" type="search" placeholder="Buscar en tus chats..." value="${escapeHtml(state.roomSearch)}" aria-label="Buscar conversaciones">
+            <select id="room-filter" class="room-filter" aria-label="Filtrar conversaciones">
+              <option value="all" ${state.roomFilter === "all" ? "selected" : ""}>Todas</option>
+              <option value="favorites" ${state.roomFilter === "favorites" ? "selected" : ""}>★ Favoritas</option>
+              <option value="pinned" ${state.roomFilter === "pinned" ? "selected" : ""}>📌 Fijadas</option>
+            </select>
             <div id="recent-rooms-list">${recentRoomsMarkup()}</div>
           </section>
           <div class="sidebar-foot"><span class="tiny-spark">✦</span> Catálogo oficial · EG-001 a EG-100</div>
