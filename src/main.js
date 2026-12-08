@@ -8,6 +8,8 @@ const state = {
   selectedId: null,
   connectedIds: [],
   conversations: {},
+  rooms: {},
+  activeRoomId: null,
   query: "",
   filter: "Todas",
   busy: false,
@@ -27,12 +29,16 @@ function loadSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     state.conversations = saved.conversations || {};
+    state.rooms = saved.rooms && typeof saved.rooms === "object" ? saved.rooms : {};
+    state.activeRoomId = typeof saved.activeRoomId === "string" ? saved.activeRoomId : null;
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
     state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
     const recovery = saved.recovery && typeof saved.recovery === "object" ? saved.recovery : {};
     state.recovery = { team: Array.isArray(recovery.team) ? recovery.team.slice(0, 3) : ["", "", ""], phase: Math.max(0, Math.min(4, Number(recovery.phase) || 0)), completed: Boolean(recovery.completed), log: Array.isArray(recovery.log) ? recovery.log.slice(-12) : [] };
   } catch {
     state.conversations = {};
+    state.rooms = {};
+    state.activeRoomId = null;
     state.connectedIds = [];
     state.selectedId = null;
     state.recovery = { team: ["", "", ""], phase: 0, completed: false, log: [] };
@@ -42,6 +48,8 @@ function loadSaved() {
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     conversations: state.conversations,
+    rooms: state.rooms,
+    activeRoomId: state.activeRoomId,
     connectedIds: state.connectedIds,
     selectedId: state.selectedId,
     recovery: state.recovery
@@ -53,7 +61,15 @@ function activeGirl() {
 }
 
 function conversationKey() {
-  return [state.selectedId, ...state.connectedIds.filter((id) => id !== state.selectedId).sort()].join("::");
+  return state.activeRoomId || [state.selectedId, ...state.connectedIds.filter((id) => id !== state.selectedId).sort()].join("::");
+}
+
+function createRoom() {
+  const id = `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  state.activeRoomId = id;
+  state.rooms[id] = { selectedId: state.selectedId, connectedIds: [...state.connectedIds], createdAt: new Date().toISOString() };
+  state.conversations[id] = [];
+  save();
 }
 
 function currentMessages() {
@@ -66,7 +82,9 @@ function groups() {
 
 function roomTitle(key) {
   const ids = key.split("::").filter(Boolean);
-  const names = ids.map((id) => state.catalog.find((girl) => girl.id === id)?.name || id);
+  const room = state.rooms[key];
+  const participants = room ? [room.selectedId, ...(room.connectedIds || [])] : ids;
+  const names = participants.map((id) => state.catalog.find((girl) => girl.id === id)?.name || id);
   return names.join(" + ");
 }
 
@@ -329,9 +347,12 @@ function bindEvents() {
   $("#recent-rooms-list")?.addEventListener("click", (event) => {
     const room = event.target.closest("[data-room-key]");
     if (!room) return;
-    const ids = room.dataset.roomKey.split("::").filter(Boolean);
-    state.selectedId = ids[0] || state.catalog[0]?.id;
-    state.connectedIds = ids.slice(1);
+    const roomId = room.dataset.roomKey;
+    const savedRoom = state.rooms[roomId];
+    const ids = roomId.split("::").filter(Boolean);
+    state.activeRoomId = savedRoom ? roomId : null;
+    state.selectedId = savedRoom?.selectedId || ids[0] || state.catalog[0]?.id;
+    state.connectedIds = savedRoom?.connectedIds || ids.slice(1);
     state.showConnect = false;
     save();
     render();
@@ -341,13 +362,13 @@ function bindEvents() {
     if (!button) return;
     state.selectedId = button.dataset.girl;
     state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId);
+    state.activeRoomId = null;
     state.showConnect = false;
     render();
   });
   $("#new-chat")?.addEventListener("click", () => {
     if (!state.selectedId) return;
-    delete state.conversations[conversationKey()];
-    save();
+    createRoom();
     render();
   });
   $("#voice-call")?.addEventListener("click", () => { state.voiceActive = true; render(); });
@@ -462,6 +483,10 @@ async function start() {
     state.selectedId = state.catalog.some((girl) => girl.id === state.selectedId)
       ? state.selectedId
       : state.catalog[5]?.id || state.catalog[0].id;
+    if (state.activeRoomId && state.rooms[state.activeRoomId]) {
+      state.selectedId = state.rooms[state.activeRoomId].selectedId || state.selectedId;
+      state.connectedIds = state.rooms[state.activeRoomId].connectedIds || [];
+    }
     state.connectedIds = state.connectedIds.filter((id) => state.catalog.some((girl) => girl.id === id) && id !== state.selectedId).slice(0, 5);
     render();
   } catch (error) {
