@@ -203,3 +203,16 @@ body{min-height:0}
 .sync-status{font-size:11px;color:#c9b6df;line-height:1.5;padding:10px 12px;background:rgba(142,112,178,.09);border-radius:9px}
 .account-login{width:100%;margin-top:8px}
 @media(max-width:650px){.topbar-right .saved-label,.topbar-right .top-divider{display:none}.sync-account-button{font-size:9px;padding:6px 8px}}
+
+
+/* Responsive workspace repair: keep the character sidebar in the visible layout. */
+.workspace{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:auto;min-height:0}
+.sidebar{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;visibility:visible}
+.girl-list{display:block;flex:1 1 auto;min-height:80px;overflow-y:auto}
+.chat-area{min-width:0;min-height:0;height:100%}
+@media(max-width:650px){
+ .workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(170px,32%) minmax(0,1fr);height:auto;min-height:0;flex:1 1 0;overflow:hidden}
+ .sidebar{grid-column:1;grid-row:1;width:100%;height:100%;min-height:0;max-height:none;flex:initial}
+ .girl-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;min-height:0;overflow-y:auto}
+ .chat-area{grid-column:1;grid-row:2;width:100%;height:100%;min-height:0}
+}
