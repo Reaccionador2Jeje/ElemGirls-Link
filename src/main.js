@@ -175,6 +175,10 @@ async function buildVisualBible(girl) {
     if (bible.gradients.hairGrad) bible.hair = bible.gradients.hairGrad.join(', ');
     if (bible.gradients.skinGrad) bible.skin = 'organic skin, official colors ' + bible.gradients.skinGrad.join(', ');
     if (bible.gradients.outfitGrad) bible.outfit = 'fabric clothing, official colors ' + bible.gradients.outfitGrad.join(', ');
+    const eyeGroups = [...svg.querySelectorAll('g[transform]')].filter((group) => group.querySelectorAll('ellipse').length >= 2);
+    const irisColors = eyeGroups.map((group) => group.querySelectorAll('ellipse')[1].getAttribute('fill')).filter(Boolean);
+    if (irisColors.length) bible.eyes = 'official iris colors: ' + [...new Set(irisColors)].join(', ');
+    bible.svgFeatures = [...source.matchAll(/<!--\\s*([^>]+?)\\s*-->/g)].map((match) => match[1].trim()).slice(0, 24);
     bible.svgLabel = svg.getAttribute('aria-label') || girl.name;
   } catch { bible.referenceWarning = 'Official SVG unavailable; do not invent materials or anatomy.'; }
   return bible;
