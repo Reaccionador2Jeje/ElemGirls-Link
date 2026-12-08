@@ -97,7 +97,7 @@ export default {
       `Personaje: ${clean(character.name, 80)} (${clean(character.id, 32)}). Grupo: ${clean(character.group, 100)}. Especie: ${clean(character.species, 100)}.`,
       `Personalidad: ${clean(character.personality, 500)}. Descripción: ${clean(character.description, 700)}. Emoji: ${clean(character.emoji, 12)}.`,
       `Otras participantes: ${names.filter((name) => name !== clean(character.name, 80)).join(", ")}.`,
-      "Habla en primera persona como el personaje actual. No escribas las acciones del usuario."
+      body.mode === "hacki-recovery" ? "MODO HACKI RECOVERY: interpreta una escena grupal. El personaje actual (Hacki) coordina y las otras participantes hablan cada una con su nombre, aportando ideas distintas. No respondas solo como Hacki; incluye breves intervenciones de las cuatro personajes y mantén el diálogo claro." : "Habla en primera persona como el personaje actual. No escribas las acciones del usuario."
     ].join("\n");
 
     try {
