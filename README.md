@@ -3,12 +3,11 @@
 Sitio oficial de chatbots conectables del universo ElemGirls. Es un proyecto independiente del videojuego **ElemGirls**.
 
 ## Funciones
-- Catálogo oficial de 100 personajes (EG-001 a EG-100), leído directamente desde el mismo archivo `src/catalog.json` del repositorio [ElemGirls](https://github.com/Reaccionador2Jeje/ElemGirls). No se mantiene una copia paralela: nombres, grupos, personalidad, descripción, colores, emojis y rutas de retratos proceden de esas fichas.
-- Conversaciones individuales por personaje.
-- Salas compartidas: conecta hasta cinco chicas adicionales a una conversación.
+- Catálogo oficial de 100 personajes (EG-001 a EG-100), leído directamente desde el mismo archivo `src/catalog.json` del repositorio [ElemGirls](https://github.com/Reaccionador2Jeje/ElemGirls).
+- Conversaciones individuales y salas compartidas con hasta seis personajes.
 - Historial local persistente por sala mediante localStorage.
-- Búsqueda y filtros por grupo.
-- Adaptador para conectar un backend de IA sin exponer claves privadas en el navegador.
+- Respuestas generativas en español con personalidad contextual por personaje.
+- Backend privado en Cloudflare Workers + Workers AI. La clave y el acceso al proveedor nunca se exponen en el navegador.
 
 ## Desarrollo
 
@@ -18,21 +17,20 @@ npm run dev
 npm run build
 ```
 
-## Conectar un motor de IA
+## Backend de IA
 
-El sitio funciona sin claves en el navegador. Para habilitar respuestas generativas, configura `VITE_ELEMGIRLS_AI_ENDPOINT` en el entorno de compilación con una URL de backend propia.
+El endpoint de producción es:
+`https://elemgirls-link-ai.cristopheriguaran-7.workers.dev/api/chat`
 
-El backend recibe un POST JSON con:
-- `character`: ficha oficial de la ElemGirl que debe responder.
-- `participants`: personajes conectados a la sala.
-- `message`: mensaje actual.
-- `history`: últimos mensajes del chat.
-- `product`: `ElemGirls Link`.
+- Worker: `elemgirls-link-ai`
+- Modelo: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`
+- Health check: `/health`
+- Ruta de conversación: `POST /api/chat`
 
-Debe responder JSON: `{ "reply": "texto de la personaje" }`.
+El Worker usa el binding privado `AI` de Cloudflare Workers AI. No se necesita una API key en el frontend. El prompt se construye con la ficha oficial de cada personaje y el historial reciente de la sala.
 
-No coloques claves de proveedores de IA en variables `VITE_*`: esas variables quedan visibles en el navegador. El modo incluido sin endpoint es una demostración local basada en las fichas; no se presenta como un modelo generativo.
+Para cambiar el endpoint en otro entorno, define `VITE_ELEMGIRLS_AI_ENDPOINT` durante la compilación. No guardes claves privadas en variables `VITE_*`.
 
 ## Datos y canon
 
-ElemGirls Link no mantiene una copia independiente del roster: consume `src/catalog.json` y los retratos del repositorio ElemGirls para que IDs, nombres y personajes sigan siendo compartidos entre ambos proyectos.
+ElemGirls Link no mantiene una copia independiente del roster: consume `src/catalog.json` y los retratos del repositorio ElemGirls para que IDs, nombres y personajes sigan siendo compartidos.
