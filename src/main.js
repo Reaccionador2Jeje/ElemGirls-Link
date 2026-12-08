@@ -4,7 +4,7 @@ import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
 import { beginLinkLogin, finishLinkLogin, linkLogout, linkSyncNow, fetchLinkSync, queueLinkSync, getLinkSyncStatus } from "./lib/link-sync.js";
 
 const STORAGE_KEY = "elemgirls-link-v1";
-const IMAGE_ENDPOINT = (import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://elemgirls-link-ai.cristopheriguaran-7.workers.dev/api/chat").replace(/\\/api\\/chat\\/?$/, "/api/image");
+const IMAGE_ENDPOINT = (import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://elemgirls-link-ai.cristopheriguaran-7.workers.dev/api/chat").replace(/\/api\/chat\/?$/, "/api/image");
 const IMAGE_DB_NAME = "elemgirls-link-portraits";
 const state = {
   catalog: [],
