@@ -1,6 +1,6 @@
 import "./styles.css";
 import { loadCatalog } from "./lib/catalog.js";
-import { getGirlReply } from "./lib/chat-engine.js";
+import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
 
 const STORAGE_KEY = "elemgirls-link-v1";
 const state = {
@@ -139,7 +139,7 @@ function chatMarkup(girl, connected, messages) {
         <input id="message-input" autocomplete="off" maxlength="1200" placeholder="Escribe un mensaje a ${escapeHtml(girl.name)}..." ${state.busy ? "disabled" : ""}>
         <button type="submit" class="send-button" ${state.busy ? "disabled" : ""}>Enviar <span>↗</span></button>
       </form>
-      <div class="mode-note">${import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT ? '<span class="ai-indicator"></span> Motor de IA conectado' : '<span class="local-indicator"></span> Modo local de demostración · configura un endpoint de IA para respuestas generativas'}</div>
+      <div class="mode-note">${AI_ENABLED ? '<span class="ai-indicator"></span> IA generativa conectada · Cloudflare Workers AI' : '<span class="local-indicator"></span> Modo local de demostración'}</div>
     </div>
     ${state.showConnect ? connectDialog() : ""}
   `;
