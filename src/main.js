@@ -1,0 +1,250 @@
+import "./styles.css";
+import { loadCatalog } from "./lib/catalog.js";
+import { getGirlReply } from "./lib/chat-engine.js";
+
+const STORAGE_KEY = "elemgirls-link-v1";
+const state = {
+  catalog: [],
+  selectedId: null,
+  connectedIds: [],
+  conversations: {},
+  query: "",
+  filter: "Todas",
+  busy: false
+};
+
+const app = document.querySelector("#app");
+const $ = (selector, root = document) => root.querySelector(selector);
+const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[char]);
+
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    state.conversations = saved.conversations || {};
+    state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
+  } catch {
+    state.conversations = {};
+    state.connectedIds = [];
+  }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    conversations: state.conversations,
+    connectedIds: state.connectedIds
+  }));
+}
+
+function activeGirl() {
+  return state.catalog.find((girl) => girl.id === state.selectedId);
+}
+
+function conversationKey() {
+  return [state.selectedId, ...state.connectedIds.filter((id) => id !== state.selectedId).sort()].join("::");
+}
+
+function currentMessages() {
+  return state.conversations[conversationKey()] || [];
+}
+
+function groups() {
+  return ["Todas", ...new Set(state.catalog.map((girl) => girl.group))];
+}
+
+function filteredGirls() {
+  const query = state.query.trim().toLocaleLowerCase("es");
+  return state.catalog.filter((girl) => {
+    const matchesGroup = state.filter === "Todas" || girl.group === state.filter;
+    const matchesQuery = !query || [girl.name, girl.id, girl.group, girl.species, girl.personality]
+      .join(" ").toLocaleLowerCase("es").includes(query);
+    return matchesGroup && matchesQuery;
+  });
+}
+
+function render() {
+  const girl = activeGirl();
+  const messages = currentMessages();
+  const connected = state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean);
+  app.innerHTML = `
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="ElemGirls Link inicio">
+          <span class="brand-mark">✦</span>
+          <span>ElemGirls <b>Link</b><small>EL UNIVERSO CONECTADO</small></span>
+        </a>
+        <div class="topbar-right"><span class="online-dot"></span> 100 chicas disponibles <span class="top-divider"></span><span class="saved-label">Guardado en este dispositivo</span></div>
+      </header>
+      <main class="workspace">
+        <aside class="sidebar">
+          <div class="side-heading"><div><span class="eyebrow">TU UNIVERSO</span><h1>Personajes</h1></div><span class="count-pill">${state.catalog.length}</span></div>
+          <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Buscar una ElemGirl..." value="${escapeHtml(state.query)}"></label>
+          <div class="filter-wrap"><select id="group-filter" aria-label="Filtrar por grupo">${groups().map((group) => `<option ${state.filter === group ? "selected" : ""}>${escapeHtml(group)}</option>`).join("")}</select></div>
+          <div class="girl-list" id="girl-list">
+            ${filteredGirls().map((item) => `
+              <button class="girl-row ${item.id === state.selectedId ? "active" : ""}" data-girl="${item.id}">
+                <span class="mini-avatar" style="--girl-color:${item.color}"><img src="${item.imageUrl}" alt="" loading="lazy"><i>${item.emoji}</i></span>
+                <span class="girl-info"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.group)}</small></span>
+                <span class="row-arrow">›</span>
+              </button>`).join("") || '<p class="empty-list">No encontramos personajes con esa búsqueda.</p>'}
+          </div>
+          <div class="sidebar-foot"><span class="tiny-spark">✦</span> Catálogo oficial · EG-001 a EG-100</div>
+        </aside>
+        <section class="chat-area">
+          ${girl ? chatMarkup(girl, connected, messages) : welcomeMarkup()}
+        </section>
+      </main>
+      <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 100 historias se encuentren.</span><span>AtDev · 2026</span></footer>
+    </div>`;
+  bindEvents();
+}
+
+function welcomeMarkup() {
+  return `<div class="welcome">
+    <div class="welcome-orbit"><span>✦</span><span>♡</span><span>✧</span><div class="welcome-core">EG</div></div>
+    <span class="eyebrow">BIENVENIDO A LUMINA</span>
+    <h2>Las conversaciones<br>comienzan aquí.</h2>
+    <p>Elige una ElemGirl para conocerla. Puedes conversar con ella a solas o conectar a varias en una misma sala.</p>
+    <div class="welcome-stats"><div><b>100</b><small>PERSONAJES</small></div><i></i><div><b>∞</b><small>CONEXIONES</small></div><i></i><div><b>1</b><small>UNIVERSO</small></div></div>
+    <span class="welcome-hint">← Selecciona una chica en la lista</span>
+  </div>`;
+}
+
+function chatMarkup(girl, connected, messages) {
+  const allParticipants = [girl, ...connected];
+  return `
+    <div class="chat-header">
+      <div class="chat-person">
+        <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
+        <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
+      </div>
+      <div class="header-actions"><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
+    </div>
+    <div class="connection-bar">
+      <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
+      <div class="connection-avatars">${connected.map((item) => `<button class="connected-chip" data-remove="${item.id}" title="Desconectar a ${escapeHtml(item.name)}"><img src="${item.imageUrl}" alt=""><span>${escapeHtml(item.name)}</span><i>×</i></button>`).join("")}</div>
+    </div>
+    <div class="messages" id="messages">
+      ${messages.length ? messages.map((message) => messageMarkup(message)).join("") : `
+        <div class="day-divider"><span>COMIENZA UNA NUEVA CONVERSACIÓN</span></div>
+        <div class="first-message">
+          <div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt=""></div>
+          <div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble">¡Holaaa! ${girl.emoji} Soy ${escapeHtml(girl.name)}. ¡Qué bueno que estés aquí! ¿De qué te gustaría hablar?</div><small class="message-time">Ahora</small></div>
+        </div>`}
+    </div>
+    <div class="composer-wrap">
+      <div class="composer-hint"><span>↵</span> Enter para enviar <span class="hint-separator">·</span> Las conversaciones se guardan en este dispositivo</div>
+      <form id="message-form" class="composer">
+        <input id="message-input" autocomplete="off" maxlength="1200" placeholder="Escribe un mensaje a ${escapeHtml(girl.name)}..." ${state.busy ? "disabled" : ""}>
+        <button type="submit" class="send-button" ${state.busy ? "disabled" : ""}>Enviar <span>↗</span></button>
+      </form>
+      <div class="mode-note">${import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT ? '<span class="ai-indicator"></span> Motor de IA conectado' : '<span class="local-indicator"></span> Modo local de demostración · configura un endpoint de IA para respuestas generativas'}</div>
+    </div>
+    ${state.showConnect ? connectDialog() : ""}
+  `;
+}
+
+function messageMarkup(message) {
+  if (message.role === "user") return `<div class="user-message"><div class="bubble user-bubble">${escapeHtml(message.text)}</div><small class="message-time">Tú · ${escapeHtml(message.time || "Ahora")}</small></div>`;
+  const girl = state.catalog.find((item) => item.id === message.characterId);
+  if (!girl) return "";
+  return `<div class="first-message"><div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt=""></div><div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble">${escapeHtml(message.text)}</div><small class="message-time">${escapeHtml(message.time || "Ahora")}</small></div></div>`;
+}
+
+function connectDialog() {
+  const connected = new Set(state.connectedIds);
+  return `<div class="modal-backdrop" id="connect-modal"><section class="connect-modal"><div class="modal-heading"><div><span class="eyebrow">SALA COMPARTIDA</span><h3>Conectar ElemGirls</h3></div><button class="icon-button" id="close-connect" aria-label="Cerrar">×</button></div><p>Elige qué chicas podrán participar en esta conversación. Puedes conectar hasta 5 a la vez.</p><div class="connect-options">${state.catalog.filter((item) => item.id !== state.selectedId).map((item) => `<label class="connect-option"><input type="checkbox" value="${item.id}" ${connected.has(item.id) ? "checked" : ""}><span class="mini-avatar" style="--girl-color:${item.color}"><img src="${item.imageUrl}" alt=""></span><span><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.group)}</small></span></label>`).join("")}</div><div class="modal-actions"><span id="selected-count">${connected.size}/5 conectadas</span><button class="send-button" id="save-connections">Guardar conexiones <span>↗</span></button></div></section></div>`;
+}
+
+function bindEvents() {
+  $("#search")?.addEventListener("input", (event) => {
+    state.query = event.target.value;
+    const cursor = event.target.selectionStart;
+    render();
+    $("#search").focus();
+    $("#search").setSelectionRange(cursor, cursor);
+  });
+  $("#group-filter")?.addEventListener("change", (event) => { state.filter = event.target.value; render(); });
+  $("#girl-list")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-girl]");
+    if (!button) return;
+    state.selectedId = button.dataset.girl;
+    state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId);
+    state.showConnect = false;
+    render();
+  });
+  $("#connect-toggle")?.addEventListener("click", () => { state.showConnect = true; render(); });
+  $("#close-connect")?.addEventListener("click", () => { state.showConnect = false; render(); });
+  $("#connect-modal")?.addEventListener("click", (event) => { if (event.target.id === "connect-modal") { state.showConnect = false; render(); } });
+  $("#connect-modal")?.addEventListener("change", (event) => {
+    if (event.target.matches('input[type="checkbox"]')) {
+      const selected = [...$("#connect-modal").querySelectorAll('input[type="checkbox"]:checked')];
+      $("#selected-count").textContent = `${selected.length}/5 conectadas`;
+      if (selected.length > 5) { event.target.checked = false; $("#selected-count").textContent = "Máximo 5 conectadas"; }
+    }
+  });
+  $("#save-connections")?.addEventListener("click", () => {
+    state.connectedIds = [...$("#connect-modal").querySelectorAll('input[type="checkbox"]:checked')].map((input) => input.value);
+    state.showConnect = false;
+    render();
+  });
+  document.querySelectorAll("[data-remove]").forEach((button) => button.addEventListener("click", () => {
+    state.connectedIds = state.connectedIds.filter((id) => id !== button.dataset.remove);
+    render();
+  }));
+  $("#clear-chat")?.addEventListener("click", () => {
+    if (!confirm("¿Limpiar esta conversación?")) return;
+    delete state.conversations[conversationKey()];
+    save();
+    render();
+  });
+  $("#message-form")?.addEventListener("submit", sendMessage);
+}
+
+async function sendMessage(event) {
+  event.preventDefault();
+  const input = $("#message-input");
+  const text = input.value.trim();
+  if (!text || state.busy) return;
+  const key = conversationKey();
+  const participants = [activeGirl(), ...state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean)];
+  const messages = state.conversations[key] || [];
+  messages.push({ role: "user", text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
+  state.conversations[key] = messages;
+  save();
+  state.busy = true;
+  render();
+  const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
+  try {
+    for (const girl of participants) {
+      const result = await getGirlReply(girl, text, transcript, participants);
+      messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
+      save();
+      render();
+    }
+  } catch (error) {
+    messages.push({ role: "assistant", characterId: participants[0].id, text: `No pude responder ahora: ${error.message}`, time: "Error" });
+    save();
+  } finally {
+    state.busy = false;
+    render();
+    $("#messages")?.scrollTo({ top: $("#messages").scrollHeight, behavior: "smooth" });
+    $("#message-input")?.focus();
+  }
+}
+
+async function start() {
+  loadSaved();
+  app.innerHTML = '<div class="loading-screen"><div class="loading-logo">✦</div><b>ElemGirls Link</b><span>Conectando con Lumina...</span></div>';
+  try {
+    state.catalog = await loadCatalog();
+    state.selectedId = state.catalog[5]?.id || state.catalog[0].id;
+    render();
+  } catch (error) {
+    app.innerHTML = `<div class="error-screen"><div class="loading-logo">✦</div><h1>No pudimos cargar Lumina</h1><p>${escapeHtml(error.message)}</p><button class="send-button" id="retry">Intentar de nuevo ↗</button></div>`;
+    $("#retry").addEventListener("click", start);
+  }
+}
+
+start();
