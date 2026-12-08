@@ -44,6 +44,16 @@ export default {
 
 
     if (request.method === "POST" && url.pathname === "/api/image") {
+      const imageIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      try {
+        const imageQuota = await env.CHAT_LIMITER.limit({ key: `portrait:${imageIp}` });
+        if (!imageQuota.success) {
+          return json({ error: "Has generado muchos retratos muy rápido. Espera un minuto e inténtalo de nuevo.", code: "IMAGE_RATE_LIMITED" }, 429, origin);
+        }
+      } catch (error) {
+        return json({ error: "No se pudo consultar el límite de generación de imágenes.", detail: clean(error?.message || String(error), 700) }, 503, origin);
+      }
+
       let body;
       try { body = await request.json(); }
       catch { return json({ error: "JSON inválido." }, 400, origin); }
