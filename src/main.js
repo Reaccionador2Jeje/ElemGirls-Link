@@ -93,7 +93,7 @@ function mergeSyncPayload(remote) {
   }
   const memories = { ...(remote.memories || {}) };
   for (const [id, entries] of Object.entries(local.memories || {})) memories[id] = [...new Set([...(memories[id] || []), ...(Array.isArray(entries) ? entries : [])])].slice(0, 20);
-  const localHasProfile = local.profile && (local.profile.displayName || local.profile.about || local.profile.interests);
+  const localHasProfile = local.profile && JSON.stringify(local.profile) !== JSON.stringify({ displayName: "", about: "", interests: "", tone: "natural", detail: "balanced" });
   state.conversations = conversations;
   state.rooms = { ...(remote.rooms || {}), ...(local.rooms || {}) };
   state.roomMeta = { ...(remote.roomMeta || {}), ...(local.roomMeta || {}) };
