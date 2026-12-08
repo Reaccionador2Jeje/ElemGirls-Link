@@ -68,3 +68,12 @@
 @keyframes voice-pulse{50%{box-shadow:0 0 0 17px rgba(242,168,213,.04)}}
 .voice-note{display:block;color:#91879f;font-size:10px;line-height:1.6}
 @media(max-width:760px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.header-actions .outline-button{padding:8px 9px;font-size:10px}.voice-modal{padding:16px}}
+
+
+/* Voice call: voice selection and group turn-taking */
+.voice-picker-label{display:block;text-align:left;color:#bbaecb;font-size:10px;font-weight:700;margin:12px 0 6px}
+.voice-picker{width:100%;background:#171423;color:#eee8f6;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;font-size:11px;outline:none}
+.voice-picker:focus{border-color:#c69bd5}
+.voice-modal .voice-transcript{margin-top:10px}
+.voice-modal .voice-controls{margin-top:16px}
+.voice-note{max-width:390px;margin:0 auto}
