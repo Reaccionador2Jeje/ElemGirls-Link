@@ -8,7 +8,7 @@ function validateCatalog(catalog) {
 
   const ids = new Set();
   for (const girl of catalog) {
-    if (!girl || !/^EG-\\d{3}$/.test(girl.id || "") || !girl.name || !girl.group || !girl.image) {
+    if (!girl || !/^EG-\d{3}$/.test(girl.id || "") || !girl.name || !girl.group || !girl.image) {
       throw new Error("El catálogo oficial contiene una ficha incompleta o inválida.");
     }
     if (ids.has(girl.id)) {
