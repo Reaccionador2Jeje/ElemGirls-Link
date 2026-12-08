@@ -136,7 +136,7 @@ async function loadPortraits() {
     });
     for (let i = 0; i < ids.length; i++) {
       const key = String(ids[i] || "");
-      if (!key.startsWith("v2:")) continue;
+      if (!key.startsWith("v3:")) continue;
       const girl = state.catalog.find((item) => item.id === key.slice(3));
       if (girl && typeof portraits[i] === "string") girl.imageUrl = portraits[i];
     }
@@ -150,11 +150,34 @@ async function savePortrait(id, dataURI) {
   const db = await openPortraitDB();
   await new Promise((resolve, reject) => {
     const transaction = db.transaction("portraits", "readwrite");
-    transaction.objectStore("portraits").put(dataURI, `v2:${id}`);
+    transaction.objectStore("portraits").put(dataURI, `v3:${id}`);
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error);
   });
   db.close();
+}
+
+async function buildVisualBible(girl) {
+  const bible = { bodyMaterial: 'not specified in canon; preserve official humanoid anatomy', skin: 'natural organic skin, not liquid, crystal, metal, stone or fur', hair: '', eyes: '', outfit: 'fabric clothing; preserve official silhouette', anatomy: 'no invented animal ears, tails, horns or wings', palette: [], gradients: {} };
+  try {
+    const response = await fetch(girl.imageUrl, { cache: 'force-cache' });
+    if (!response.ok) throw new Error('SVG unavailable');
+    const source = await response.text();
+    const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+    const svg = doc.documentElement;
+    for (const name of ['hairGrad','skinGrad','outfitGrad','bgGrad','auraGrad']) {
+      const gradient = svg.querySelector('#' + name);
+      if (!gradient) continue;
+      const colors = [...gradient.querySelectorAll('stop')].map((stop) => stop.getAttribute('stop-color')).filter(Boolean);
+      if (colors.length) bible.gradients[name] = [...new Set(colors)];
+    }
+    bible.palette = [...new Set([...source.matchAll(/(?:stop-color|fill|stroke)="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]))].slice(0, 24);
+    if (bible.gradients.hairGrad) bible.hair = bible.gradients.hairGrad.join(', ');
+    if (bible.gradients.skinGrad) bible.skin = 'organic skin, official colors ' + bible.gradients.skinGrad.join(', ');
+    if (bible.gradients.outfitGrad) bible.outfit = 'fabric clothing, official colors ' + bible.gradients.outfitGrad.join(', ');
+    bible.svgLabel = svg.getAttribute('aria-label') || girl.name;
+  } catch { bible.referenceWarning = 'Official SVG unavailable; do not invent materials or anatomy.'; }
+  return bible;
 }
 
 async function generatePortrait() {
@@ -163,6 +186,7 @@ async function generatePortrait() {
   state.imageBusyId = girl.id;
   render();
   try {
+    const visualBible = await buildVisualBible(girl);
     const response = await fetch(IMAGE_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -175,7 +199,8 @@ async function generatePortrait() {
           group: girl.group,
           species: girl.species,
           emoji: girl.emoji,
-          color: girl.color
+          color: girl.color,
+          visualBible
         },
         style: "soft pastel fantasy anime illustration, consistent character sheet quality"
       })
