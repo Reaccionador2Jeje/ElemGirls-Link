@@ -293,11 +293,11 @@ async function startVoiceRecognition() {
     if (!spoken || !state.voiceActive) { if (state.voiceActive) status.textContent = "No se detectó voz. Puedes intentarlo otra vez."; return; }
     status.textContent = "Enviando tu mensaje a la IA...";
     try {
-      const reply = await sendVoiceMessage(spoken);
+      const replies = await sendVoiceMessage(spoken);
       if (!state.voiceActive) return;
-      transcript.textContent = `Tú: ${spoken}\n\n${activeGirl()?.name || "ElemGirl"}: ${reply}`;
-      status.textContent = "Respuesta recibida. Puedes volver a hablar.";
-      speakReply(reply);
+      transcript.textContent = `Tú: ${spoken}\\n\\n${replies.map((item) => `${item.name}: ${item.text}`).join("\\n\\n")}`;
+      status.textContent = replies.length > 1 ? `${replies.length} ElemGirls respondieron. Puedes volver a hablar.` : "Respuesta recibida. Puedes volver a hablar.";
+      speakGroupReplies(replies);
     } catch (error) {
       status.textContent = `Error de IA: ${error.message}`;
     }
