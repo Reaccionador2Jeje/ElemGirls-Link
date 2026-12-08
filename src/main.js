@@ -26,11 +26,13 @@ function loadSaved() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     state.conversations = saved.conversations || {};
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
+    state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
     const recovery = saved.recovery && typeof saved.recovery === "object" ? saved.recovery : {};
     state.recovery = { team: Array.isArray(recovery.team) ? recovery.team.slice(0, 3) : ["", "", ""], phase: Math.max(0, Math.min(4, Number(recovery.phase) || 0)), completed: Boolean(recovery.completed), log: Array.isArray(recovery.log) ? recovery.log.slice(-12) : [] };
   } catch {
     state.conversations = {};
     state.connectedIds = [];
+    state.selectedId = null;
     state.recovery = { team: ["", "", ""], phase: 0, completed: false, log: [] };
   }
 }
@@ -39,6 +41,7 @@ function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     conversations: state.conversations,
     connectedIds: state.connectedIds,
+    selectedId: state.selectedId,
     recovery: state.recovery
   }));
 }
@@ -57,6 +60,31 @@ function currentMessages() {
 
 function groups() {
   return ["Todas", ...new Set(state.catalog.map((girl) => girl.group))];
+}
+
+function roomTitle(key) {
+  const ids = key.split("::").filter(Boolean);
+  const names = ids.map((id) => state.catalog.find((girl) => girl.id === id)?.name || id);
+  return names.join(" + ");
+}
+
+function recentRoomsMarkup() {
+  const rooms = Object.entries(state.conversations)
+    .filter(([, messages]) => Array.isArray(messages) && messages.length)
+    .sort((a, b) => {
+      const aLast = a[1][a[1].length - 1]?.time || "";
+      const bLast = b[1][b[1].length - 1]?.time || "";
+      return bLast.localeCompare(aLast);
+    })
+    .slice(0, 8);
+  if (!rooms.length) return '<p class="room-empty">Tus conversaciones aparecerán aquí.</p>';
+  return rooms.map(([key, messages]) => {
+    const preview = messages[messages.length - 1]?.text || "Conversación";
+    return `<button class="room-row ${key === conversationKey() ? "active" : ""}" data-room-key="${escapeHtml(key)}">
+      <span class="room-icon">◌</span><span class="room-copy"><b>${escapeHtml(roomTitle(key))}</b><small>${escapeHtml(preview.slice(0, 58))}</small></span>
+      <span class="room-count">${messages.length}</span>
+    </button>`;
+  }).join("");
 }
 
 function filteredGirls() {
@@ -95,6 +123,10 @@ function render() {
                 <span class="row-arrow">›</span>
               </button>`).join("") || '<p class="empty-list">No encontramos personajes con esa búsqueda.</p>'}
           </div>
+          <section class="recent-rooms">
+            <div class="rooms-heading"><span class="eyebrow">TU ACTIVIDAD</span><span>RECENTES</span></div>
+            <div id="recent-rooms-list">${recentRoomsMarkup()}</div>
+          </section>
           <div class="sidebar-foot"><span class="tiny-spark">✦</span> Catálogo oficial · EG-001 a EG-100</div>
         </aside>
         <section class="chat-area">
@@ -200,6 +232,16 @@ function bindEvents() {
     $("#search").setSelectionRange(cursor, cursor);
   });
   $("#group-filter")?.addEventListener("change", (event) => { state.filter = event.target.value; render(); });
+  $("#recent-rooms-list")?.addEventListener("click", (event) => {
+    const room = event.target.closest("[data-room-key]");
+    if (!room) return;
+    const ids = room.dataset.roomKey.split("::").filter(Boolean);
+    state.selectedId = ids[0] || state.catalog[0]?.id;
+    state.connectedIds = ids.slice(1);
+    state.showConnect = false;
+    save();
+    render();
+  });
   $("#girl-list")?.addEventListener("click", (event) => {
     const button = event.target.closest("[data-girl]");
     if (!button) return;
@@ -312,7 +354,10 @@ async function start() {
   app.innerHTML = '<div class="loading-screen"><div class="loading-logo">✦</div><b>ElemGirls Link</b><span>Conectando con Lumina...</span></div>';
   try {
     state.catalog = await loadCatalog();
-    state.selectedId = state.catalog[5]?.id || state.catalog[0].id;
+    state.selectedId = state.catalog.some((girl) => girl.id === state.selectedId)
+      ? state.selectedId
+      : state.catalog[5]?.id || state.catalog[0].id;
+    state.connectedIds = state.connectedIds.filter((id) => state.catalog.some((girl) => girl.id === id) && id !== state.selectedId).slice(0, 5);
     render();
   } catch (error) {
     app.innerHTML = `<div class="error-screen"><div class="loading-logo">✦</div><h1>No pudimos cargar Lumina</h1><p>${escapeHtml(error.message)}</p><button class="send-button" id="retry">Intentar de nuevo ↗</button></div>`;
