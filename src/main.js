@@ -16,6 +16,7 @@ const state = {
   showRecovery: false,
   voiceActive: false,
   voiceRecognition: null,
+  voiceName: "",
   recovery: { team: ["", "", ""], phase: 0, completed: false, log: [] }
 };
 
@@ -33,6 +34,7 @@ function loadSaved() {
     state.activeRoomId = typeof saved.activeRoomId === "string" ? saved.activeRoomId : null;
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
     state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
+    state.voiceName = typeof saved.voiceName === "string" ? saved.voiceName : "";
     const recovery = saved.recovery && typeof saved.recovery === "object" ? saved.recovery : {};
     state.recovery = { team: Array.isArray(recovery.team) ? recovery.team.slice(0, 3) : ["", "", ""], phase: Math.max(0, Math.min(4, Number(recovery.phase) || 0)), completed: Boolean(recovery.completed), log: Array.isArray(recovery.log) ? recovery.log.slice(-12) : [] };
   } catch {
@@ -52,6 +54,7 @@ function save() {
     activeRoomId: state.activeRoomId,
     connectedIds: state.connectedIds,
     selectedId: state.selectedId,
+    voiceName: state.voiceName,
     recovery: state.recovery
   }));
 }
@@ -211,19 +214,50 @@ function voiceCallDialog() {
     <div class="modal-heading"><div><span class="eyebrow">ELEM GIRLS LINK · VOZ IA</span><h3>☎ Llamada con ${escapeHtml(girl?.name || "ElemGirl")}</h3></div><button class="icon-button" id="voice-close" aria-label="Cerrar">×</button></div>
     <div class="voice-avatar" style="--girl-color:${girl?.color || "#c6b4ff"}"><img src="${girl?.imageUrl || ""}" alt=""></div>
     <p id="voice-status" class="voice-status">Pulsa el micrófono para comenzar a hablar.</p>
+    <label class="voice-picker-label" for="voice-select">Voz para la llamada</label><select class="voice-picker" id="voice-select"><option value="">Cargando voces disponibles...</option></select>
     <div class="voice-transcript" id="voice-transcript">La conversación aparecerá aquí.</div>
     <div class="voice-controls"><button class="voice-mic" id="voice-mic" aria-label="Hablar">🎙</button><button class="outline-button" id="voice-stop">Finalizar llamada</button></div>
-    <small class="voice-note">La voz se procesa en este navegador y el mensaje se envía al servicio de IA de ElemGirls Link. El navegador puede solicitar permiso para usar el micrófono.</small>
+    <small class="voice-note">En una sala grupal, cada ElemGirl responderá por turno y la llamada leerá todas las respuestas. Las voces dependen de las instaladas en tu navegador.</small>
   </section></div>`;
 }
 
-function speakReply(text) {
-  if (!("speechSynthesis" in window)) return;
+function availableVoices() {
+  return window.speechSynthesis?.getVoices?.() || [];
+}
+
+function populateVoicePicker() {
+  const picker = $("#voice-select");
+  if (!picker || !("speechSynthesis" in window)) return;
+  const voices = availableVoices();
+  const spanish = voices.filter((voice) => voice.lang?.toLowerCase().startsWith("es"));
+  const options = spanish.length ? spanish : voices;
+  picker.innerHTML = '<option value="">Voz automática del navegador</option>' + options.map((voice) =>
+    `<option value="${escapeHtml(voice.name)}" ${state.voiceName === voice.name ? "selected" : ""}>${escapeHtml(voice.name)} · ${escapeHtml(voice.lang || "idioma desconocido")}</option>`
+  ).join("");
+  if (state.voiceName && !options.some((voice) => voice.name === state.voiceName)) state.voiceName = "";
+}
+
+function speakGroupReplies(replies) {
+  if (!("speechSynthesis" in window) || !replies.length) return;
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "es-CL";
-  utterance.rate = 1;
-  window.speechSynthesis.speak(utterance);
+  const voices = availableVoices();
+  const spanish = voices.filter((voice) => voice.lang?.toLowerCase().startsWith("es"));
+  const preferred = voices.find((voice) => voice.name === state.voiceName);
+  const pool = spanish.length ? spanish : voices;
+  let index = 0;
+  const speakNext = () => {
+    if (!state.voiceActive || index >= replies.length) return;
+    const item = replies[index];
+    const utterance = new SpeechSynthesisUtterance(item.text);
+    utterance.lang = "es-CL";
+    utterance.rate = 1;
+    if (index === 0 && preferred) utterance.voice = preferred;
+    else if (pool.length) utterance.voice = pool[(Math.max(0, pool.indexOf(preferred)) + index) % pool.length];
+    utterance.onend = () => { index += 1; speakNext(); };
+    utterance.onerror = () => { index += 1; speakNext(); };
+    window.speechSynthesis.speak(utterance);
+  };
+  speakNext();
 }
 
 async function startVoiceRecognition() {
@@ -277,15 +311,15 @@ async function sendVoiceMessage(text) {
   const messages = state.conversations[key] || [];
   messages.push({ role: "user", text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
   state.conversations[key] = messages;
-  let firstReply = "";
+  const replies = [];
   for (const girl of participants) {
     const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
     const result = await getGirlReply(girl, text, transcript, participants);
     messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
-    if (!firstReply) firstReply = result.text;
+    replies.push({ characterId: girl.id, name: girl.name, text: result.text });
     save();
   }
-  return firstReply;
+  return replies;
 }
 
 function closeVoiceCall() {
@@ -371,7 +405,8 @@ function bindEvents() {
     createRoom();
     render();
   });
-  $("#voice-call")?.addEventListener("click", () => { state.voiceActive = true; render(); });
+  $("#voice-call")?.addEventListener("click", () => { state.voiceActive = true; render(); populateVoicePicker(); if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = populateVoicePicker; });
+  $("#voice-select")?.addEventListener("change", (event) => { state.voiceName = event.target.value; save(); });
   $("#voice-mic")?.addEventListener("click", startVoiceRecognition);
   $("#voice-close")?.addEventListener("click", closeVoiceCall);
   $("#voice-stop")?.addEventListener("click", closeVoiceCall);
