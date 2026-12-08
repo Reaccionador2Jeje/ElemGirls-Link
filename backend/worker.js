@@ -1,20 +1,13 @@
-const ALLOWED_ORIGINS = new Set([
-  "https://reaccionador2jeje.github.io",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-  "http://localhost:4173",
-  "http://127.0.0.1:4173"
-]);
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
-function corsHeaders(origin) {
-  const headers = {
+function corsHeaders() {
+  return {
+    "access-control-allow-origin": "*",
     "access-control-allow-methods": "POST, OPTIONS, GET",
     "access-control-allow-headers": "content-type",
+    "access-control-max-age": "86400",
     "vary": "Origin"
   };
-  if (ALLOWED_ORIGINS.has(origin)) headers["access-control-allow-origin"] = origin;
-  return headers;
 }
 
 function json(data, status = 200, origin = "") {
@@ -22,7 +15,7 @@ function json(data, status = 200, origin = "") {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
-      ...corsHeaders(origin)
+      ...corsHeaders()
     }
   });
 }
@@ -36,16 +29,11 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
 
-    if (origin && !ALLOWED_ORIGINS.has(origin)) {
-      return json({ error: "Origen no permitido." }, 403);
-    }
-
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
         headers: {
-          ...corsHeaders(origin),
-          "access-control-max-age": "86400"
+          ...corsHeaders()
         }
       });
     }
@@ -60,7 +48,16 @@ export default {
 
     // Per-IP quota: 12 chat requests per minute.
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-    const quota = await env.CHAT_LIMITER.limit({ key: clientIp });
+    let quota;
+    try {
+      quota = await env.CHAT_LIMITER.limit({ key: clientIp });
+    } catch (error) {
+      return json({
+        error: "No se pudo consultar el límite de solicitudes.",
+        errorName: clean(error?.name, 80),
+        detail: clean(error?.message || String(error), 1200)
+      }, 503, origin);
+    }
     if (!quota.success) {
       return json({ error: "Has enviado muchos mensajes muy rápido. Espera un minuto e inténtalo de nuevo.", code: "RATE_LIMITED" }, 429, origin);
     }
@@ -86,6 +83,7 @@ export default {
         })).filter((item) => item.content)
       : [];
     const names = participants.map((item) => clean(item?.name, 80)).filter(Boolean);
+    const recoveryMode = body.mode === "hacki-recovery";
 
     const system = [
       "Eres una ElemGirl del universo ficticio ElemGirls y participas en ElemGirls Link.",
@@ -97,7 +95,7 @@ export default {
       `Personaje: ${clean(character.name, 80)} (${clean(character.id, 32)}). Grupo: ${clean(character.group, 100)}. Especie: ${clean(character.species, 100)}.`,
       `Personalidad: ${clean(character.personality, 500)}. Descripción: ${clean(character.description, 700)}. Emoji: ${clean(character.emoji, 12)}.`,
       `Otras participantes: ${names.filter((name) => name !== clean(character.name, 80)).join(", ")}.`,
-      body.mode === "hacki-recovery" ? "MODO HACKI RECOVERY: interpreta una escena grupal. El personaje actual (Hacki) coordina y las otras participantes hablan cada una con su nombre, aportando ideas distintas. No respondas solo como Hacki; incluye breves intervenciones de las cuatro personajes y mantén el diálogo claro." : "Habla en primera persona como el personaje actual. No escribas las acciones del usuario."
+      recoveryMode ? "MODO HACKI RECOVERY: interpreta una escena grupal. Hacki coordina y las otras tres participantes hablan cada una con su nombre y aportan ideas distintas. Incluye breves intervenciones de las cuatro personajes, en formato de diálogo, manteniendo el canon." : "Habla en primera persona como el personaje actual. No escribas las acciones del usuario."
     ].join("\n");
 
     try {
@@ -107,7 +105,7 @@ export default {
           ...history,
           { role: "user", content: message }
         ],
-        max_tokens: 220,
+        max_tokens: recoveryMode ? 420 : 220,
         temperature: 0.8
       });
       const reply = clean(result?.response ?? result?.result?.response, 1800).trim();
