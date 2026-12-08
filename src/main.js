@@ -149,7 +149,7 @@ function messageMarkup(message) {
   if (message.role === "user") return `<div class="user-message"><div class="bubble user-bubble">${escapeHtml(message.text)}</div><small class="message-time">Tú · ${escapeHtml(message.time || "Ahora")}</small></div>`;
   const girl = state.catalog.find((item) => item.id === message.characterId);
   if (!girl) return "";
-  return `<div class="first-message"><div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt=""></div><div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble">${escapeHtml(message.text)}</div><small class="message-time">${escapeHtml(message.time || "Ahora")}</small></div></div>`;
+  return `<div class="first-message"><div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt=""></div><div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble" style="white-space:pre-wrap">${escapeHtml(message.text)}</div><small class="message-time">${escapeHtml(message.time || "Ahora")}</small></div></div>`;
 }
 
 function connectDialog() {
