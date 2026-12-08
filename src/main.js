@@ -14,6 +14,8 @@ const state = {
   roomFilter: "all",
   memories: {},
   showMemories: false,
+  profile: { displayName: "", about: "", interests: "", tone: "natural", detail: "balanced" },
+  showProfile: false,
   activeRoomId: null,
   query: "",
   filter: "Todas",
@@ -38,6 +40,8 @@ function loadSaved() {
     state.rooms = saved.rooms && typeof saved.rooms === "object" ? saved.rooms : {};
     state.roomMeta = saved.roomMeta && typeof saved.roomMeta === "object" ? saved.roomMeta : {};
     state.memories = saved.memories && typeof saved.memories === "object" ? saved.memories : {};
+    const profile = saved.profile && typeof saved.profile === "object" ? saved.profile : {};
+    state.profile = { displayName: String(profile.displayName || "").slice(0, 40), about: String(profile.about || "").slice(0, 280), interests: String(profile.interests || "").slice(0, 240), tone: ["natural", "energetic", "calm", "concise"].includes(profile.tone) ? profile.tone : "natural", detail: ["brief", "balanced", "detailed"].includes(profile.detail) ? profile.detail : "balanced" };
     state.activeRoomId = typeof saved.activeRoomId === "string" ? saved.activeRoomId : null;
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
     state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
@@ -62,6 +66,7 @@ function save() {
     rooms: state.rooms,
     roomMeta: state.roomMeta,
     memories: state.memories,
+    profile: state.profile,
     activeRoomId: state.activeRoomId,
     connectedIds: state.connectedIds,
     selectedId: state.selectedId,
@@ -223,7 +228,7 @@ function chatMarkup(girl, connected, messages) {
         <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
         <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
       </div>
-      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
+      <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button" id="profile-open">👤 Perfil</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
     </div>
     <div class="connection-bar">
       <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
@@ -248,6 +253,7 @@ function chatMarkup(girl, connected, messages) {
     ${state.showConnect ? connectDialog() : ""}
     ${state.showRecovery ? recoveryDialog() : ""}
     ${state.showMemories ? memoryDialog() : ""}
+    ${state.showProfile ? profileDialog() : ""}
     ${state.voiceActive ? voiceCallDialog() : ""}
   `;
 }
@@ -262,6 +268,23 @@ function memoryDialog() {
     <div class="memory-list">${entries.length ? entries.map((entry,index)=>`<div class="memory-entry"><span>${escapeHtml(entry)}</span><button type="button" data-memory-remove="${index}" aria-label="Eliminar recuerdo">×</button></div>`).join("") : '<p class="room-empty">Todavía no hay recuerdos guardados.</p>'}</div>
     <form id="memory-form" class="memory-form"><label for="memory-input">Añadir un recuerdo</label><textarea id="memory-input" maxlength="240" rows="3" placeholder="Ej.: Me gusta crear proyectos con JavaScript..." required></textarea><button class="send-button" type="submit" ${entries.length >= 20 ? "disabled" : ""}>Guardar recuerdo ↗</button></form>
     <small class="voice-note">Máximo 20 recuerdos por ElemGirl. Evita guardar contraseñas, datos privados o información sensible.</small>
+  </section></div>`;
+}
+
+function profileDialog() {
+  const profile = state.profile;
+  return `<div class="modal-backdrop" id="profile-modal"><section class="connect-modal profile-modal">
+    <div class="modal-heading"><div><span class="eyebrow">LINK PROFILES · PERFIL LOCAL</span><h3>👤 Mi perfil</h3></div><button class="icon-button" id="profile-close" aria-label="Cerrar">×</button></div>
+    <p class="profile-intro">Configura cómo quieres presentarte y cómo prefieres que conversen contigo. Estos datos se guardan en este navegador y se comparten con el servicio de IA al enviar mensajes.</p>
+    <form id="profile-form" class="profile-form">
+      <label for="profile-name">Nombre visible</label><input id="profile-name" maxlength="40" value="${escapeHtml(profile.displayName)}" placeholder="¿Cómo quieres que te llamen?">
+      <label for="profile-about">Sobre mí</label><textarea id="profile-about" maxlength="280" rows="3" placeholder="Una breve presentación, si quieres...">${escapeHtml(profile.about)}</textarea>
+      <label for="profile-interests">Mis intereses</label><textarea id="profile-interests" maxlength="240" rows="2" placeholder="Ej.: tecnología, dibujo, videojuegos...">${escapeHtml(profile.interests)}</textarea>
+      <label for="profile-tone">Estilo de conversación</label><select id="profile-tone"><option value="natural" ${profile.tone === "natural" ? "selected" : ""}>Natural</option><option value="energetic" ${profile.tone === "energetic" ? "selected" : ""}>Enérgico</option><option value="calm" ${profile.tone === "calm" ? "selected" : ""}>Tranquilo</option><option value="concise" ${profile.tone === "concise" ? "selected" : ""}>Directo</option></select>
+      <label for="profile-detail">Extensión de las respuestas</label><select id="profile-detail"><option value="brief" ${profile.detail === "brief" ? "selected" : ""}>Breves</option><option value="balanced" ${profile.detail === "balanced" ? "selected" : ""}>Equilibradas</option><option value="detailed" ${profile.detail === "detailed" ? "selected" : ""}>Detalladas</option></select>
+      <div class="profile-actions"><button type="button" class="outline-button" id="profile-reset">Restablecer</button><button type="submit" class="send-button">Guardar perfil ↗</button></div>
+    </form>
+    <small class="voice-note">No incluyas contraseñas, direcciones, datos de contacto ni información privada. Puedes borrar el perfil cuando quieras.</small>
   </section></div>`;
 }
 
@@ -373,7 +396,7 @@ async function sendVoiceMessage(text) {
   const replies = [];
   for (const girl of participants) {
     const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
-    const result = await getGirlReply(girl, text, transcript, participants, "chat", state.memories[girl.id] || []);
+    const result = await getGirlReply(girl, text, transcript, participants, "chat", state.memories[girl.id] || [], state.profile);
     messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
     replies.push({ characterId: girl.id, name: girl.name, text: result.text });
     save();
@@ -502,6 +525,27 @@ function bindEvents() {
   $("#voice-modal")?.addEventListener("click", (event) => { if (event.target.id === "voice-modal") closeVoiceCall(); });
   $("#connect-toggle")?.addEventListener("click", () => { state.showConnect = true; render(); });
   $("#memory-open")?.addEventListener("click", () => { state.showMemories = true; render(); });
+  $("#profile-open")?.addEventListener("click", () => { state.showProfile = true; render(); });
+  $("#profile-close")?.addEventListener("click", () => { state.showProfile = false; render(); });
+  $("#profile-modal")?.addEventListener("click", (event) => { if (event.target.id === "profile-modal") { state.showProfile = false; render(); } });
+  $("#profile-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    state.profile = {
+      displayName: $("#profile-name")?.value.trim().slice(0, 40) || "",
+      about: $("#profile-about")?.value.trim().slice(0, 280) || "",
+      interests: $("#profile-interests")?.value.trim().slice(0, 240) || "",
+      tone: $("#profile-tone")?.value || "natural",
+      detail: $("#profile-detail")?.value || "balanced"
+    };
+    save();
+    state.showProfile = false;
+    render();
+  });
+  $("#profile-reset")?.addEventListener("click", () => {
+    if (!confirm("¿Borrar todos los datos de tu perfil?")) return;
+    state.profile = { displayName: "", about: "", interests: "", tone: "natural", detail: "balanced" };
+    save(); render(); state.showProfile = true; render();
+  });
   $("#memory-close")?.addEventListener("click", () => { state.showMemories = false; render(); });
   $("#memory-modal")?.addEventListener("click", (event) => { if (event.target.id === "memory-modal") { state.showMemories = false; render(); } });
   $("#memory-form")?.addEventListener("submit", (event) => {
@@ -579,7 +623,7 @@ async function runRecoveryPhase() {
   state.busy = true; render();
   try {
     const transcript = recovery.log.map((content) => ({ role: "assistant", content }));
-    const result = await getGirlReply(hacki, prompt, transcript, [hacki, ...team], "hacki-recovery", state.memories[hacki.id] || []);
+    const result = await getGirlReply(hacki, prompt, transcript, [hacki, ...team], "hacki-recovery", state.memories[hacki.id] || [], state.profile);
     recovery.log.push(result.text); recovery.phase += 1;
     if (recovery.phase >= RECOVERY_PHASES.length) recovery.completed = true;
     save();
@@ -605,7 +649,7 @@ async function sendMessage(event) {
       // Cada personaje recibe también las respuestas anteriores de la sala,
       // para que las ElemGirls puedan reaccionar entre ellas y no solo al usuario.
       const transcript = messages.map(({ role, text: content, characterId }) => ({ role, content, characterId }));
-      const result = await getGirlReply(girl, text, transcript, participants, "chat", state.memories[girl.id] || []);
+      const result = await getGirlReply(girl, text, transcript, participants, "chat", state.memories[girl.id] || [], state.profile);
       messages.push({ role: "assistant", characterId: girl.id, text: result.text, time: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) });
       save();
       render();
