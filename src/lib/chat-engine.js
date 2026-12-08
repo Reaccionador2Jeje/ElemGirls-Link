@@ -1,4 +1,5 @@
-const ENDPOINT = import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT;
+const ENDPOINT = import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://elemgirls-link-ai.cristopheriguaran-7.workers.dev/api/chat";
+export const AI_ENABLED = Boolean(ENDPOINT);
 
 const greetings = [
   (girl) => `¡Hola! Soy ${girl.name} ${girl.emoji}. Qué alegría que quieras conversar conmigo. ¿Qué te gustaría hacer hoy?`,
@@ -40,14 +41,14 @@ export async function getGirlReply(girl, message, history, participants = [girl]
         character: girl,
         participants,
         message,
-        history: history.slice(-20),
+        history: history.slice(-16),
         product: "ElemGirls Link"
       })
     });
-    if (!response.ok) throw new Error(`El servicio de IA respondió HTTP ${response.status}.`);
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `El servicio de IA respondió HTTP ${response.status}.`);
     if (!data.reply || typeof data.reply !== "string") throw new Error("El servicio de IA devolvió una respuesta inválida.");
-    return { text: data.reply, mode: "ai" };
+    return { text: data.reply, mode: "ai", model: data.model };
   }
   return { text: localReply(girl, message, history), mode: "local" };
 }
