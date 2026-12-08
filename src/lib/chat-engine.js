@@ -34,17 +34,23 @@ function localReply(girl, message, history) {
 
 export async function getGirlReply(girl, message, history, participants = [girl]) {
   if (ENDPOINT) {
-    const response = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        character: girl,
-        participants,
-        message,
-        history: history.slice(-16),
-        product: "ElemGirls Link"
-      })
-    });
+    let response;
+    try {
+      response = await fetch(ENDPOINT, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          character: girl,
+          participants,
+          message,
+          history: history.slice(-16),
+          product: "ElemGirls Link"
+        })
+      });
+    } catch (error) {
+      throw new Error("No se pudo conectar con el servidor de IA. Comprueba tu conexión e inténtalo de nuevo. Si estás ejecutando la web localmente, usa localhost:3000 o vuelve a cargar ElemGirls Link desde GitHub Pages.");
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `El servicio de IA respondió HTTP ${response.status}.`);
     if (!data.reply || typeof data.reply !== "string") throw new Error("El servicio de IA devolvió una respuesta inválida.");
