@@ -169,7 +169,11 @@ async function generatePortrait() {
           id: girl.id,
           name: girl.name,
           personality: girl.personality,
-          description: girl.description
+          description: girl.description,
+          group: girl.group,
+          species: girl.species,
+          emoji: girl.emoji,
+          color: girl.color
         },
         style: "soft pastel fantasy anime illustration, consistent character sheet quality"
       })
