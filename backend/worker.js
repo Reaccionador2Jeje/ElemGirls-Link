@@ -116,7 +116,9 @@ export default {
     } catch (error) {
       return json({
         error: "El motor de IA no pudo generar una respuesta.",
-        detail: clean(error?.message, 300)
+        errorName: clean(error?.name, 80),
+        code: clean(error?.code, 120),
+        detail: clean(error?.message || String(error), 1200)
       }, 502, origin);
     }
   }
