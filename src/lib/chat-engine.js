@@ -32,6 +32,15 @@ function localReply(girl, message, history) {
   return `${acknowledgements[index]} Soy ${girl.name}, así que me da curiosidad conocer tu punto de vista.`;
 }
 
+function formatServerError(data, status) {
+  return [
+    data.error || `El servicio de IA respondió HTTP ${status}.`,
+    data.code ? `Código: ${data.code}` : "",
+    data.errorName ? `Tipo: ${data.errorName}` : "",
+    data.detail ? `Detalle técnico: ${data.detail}` : ""
+  ].filter(Boolean).join("\\n");
+}
+
 export async function getGirlReply(girl, message, history, participants = [girl]) {
   if (ENDPOINT) {
     let response;
@@ -49,11 +58,30 @@ export async function getGirlReply(girl, message, history, participants = [girl]
         })
       });
     } catch (error) {
-      throw new Error("No se pudo conectar con el servidor de IA. Comprueba tu conexión e inténtalo de nuevo. Si estás ejecutando la web localmente, usa localhost:3000 o vuelve a cargar ElemGirls Link desde GitHub Pages.");
+      throw new Error([
+        "No se pudo completar la conexión con el servidor de IA.",
+        `Error del navegador: ${error?.name || "Error"}: ${error?.message || String(error)}`,
+        `Endpoint: ${ENDPOINT}`,
+        "Si el navegador muestra «Failed to fetch», no expone la causa exacta a JavaScript. Puede ser conexión, CORS, DNS o falta de respuesta; revisa Consola/Network para ver el motivo concreto."
+      ].join("\\n"));
     }
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `El servicio de IA respondió HTTP ${response.status}.`);
-    if (!data.reply || typeof data.reply !== "string") throw new Error("El servicio de IA devolvió una respuesta inválida.");
+
+    const raw = await response.text();
+    let data = {};
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error([
+        `El servidor respondió HTTP ${response.status}, pero no entregó JSON válido.`,
+        `Respuesta recibida: ${raw.slice(0, 1200) || "(vacía)"}`,
+        `Content-Type: ${response.headers.get("content-type") || "(no informado)"}`
+      ].join("\\n"));
+    }
+
+    if (!response.ok) throw new Error(formatServerError(data, response.status));
+    if (!data.reply || typeof data.reply !== "string") {
+      throw new Error(`Respuesta inválida del servidor (HTTP ${response.status}). Cuerpo: ${JSON.stringify(data).slice(0, 1200)}`);
+    }
     return { text: data.reply, mode: "ai", model: data.model };
   }
   return { text: localReply(girl, message, history), mode: "local" };
