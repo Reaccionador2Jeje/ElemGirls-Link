@@ -24,6 +24,97 @@ function clean(value, max = 1000) {
   return typeof value === "string" ? value.slice(0, max) : "";
 }
 
+const VISUAL_MOTIFS = {
+  "🪼": "translucent jellyfish-inspired details and flowing bell-shaped ornaments",
+  "💎": "faceted crystal jewelry and geometric highlights",
+  "🌑": "eclipse motif, charcoal palette and crescent hair clip",
+  "🌌": "star-speckled hair and nebula gradients",
+  "⏳": "hourglass pendant and antique-gold details",
+  "💧": "water-drop jewelry and flowing wave-shaped details",
+  "🤖": "robotic humanoid design, mechanical joints and luminous interface accents",
+  "🪐": "planetary ring ornaments and orbit-shaped accessories",
+  "👽": "friendly extraterrestrial humanoid with unusual alien eyes",
+  "✨": "starlight ornaments and sparkling highlights",
+  "🌀": "spiral motifs and swirling accessories",
+  "🌸": "flower-petal hair ornaments and botanical embroidery",
+  "🍄": "mushroom-inspired hat and spotted fabric details",
+  "🦋": "butterfly-wing motifs and delicate antenna-like accessories",
+  "🪸": "coral branch ornaments and reef textures",
+  "⚡": "lightning-bolt hair clip and electric accents",
+  "❄️": "ice-crystal ornaments and snowflake patterns",
+  "🌋": "volcanic stone jewelry and ember accents",
+  "🌬️": "wind-swept hair and airy ribbon details",
+  "👾": "retro pixel accessories and glitch patterns",
+  "🔮": "crystal-ball pendant and mystical glass accessories",
+  "⚙️": "gear-shaped accessories and mechanical embroidery",
+  "🎮": "game-controller accessories and playful techwear",
+  "🌙": "crescent moon ornament and midnight-sky embroidery",
+  "🪞": "mirror-shard accessories and reflective trims",
+  "⌛": "hourglass pendant and clockwork details",
+  "🍮": "custard-inspired pastel palette and glossy pudding-shaped accessories",
+  "🏺": "ceramic jewelry and glazed details",
+  "🪽": "feathered wing motifs on clothing or hair accessories",
+  "🖋️": "ink-drop accessories and calligraphic patterns",
+  "☁️": "cloud-shaped hair ornaments and airy fabrics",
+  "🏜️": "sandstone jewelry and desert textile patterns",
+  "💨": "misty translucent ribbons and smoke-like fabric details",
+  "🌈": "rainbow gradient accents and prismatic accessories",
+  "🎵": "musical-note clips and sound-wave patterns",
+  "🔢": "geometric number motifs and mathematical accessories",
+  "🎨": "paint-splashed accessories and brushstroke patterns",
+  "📚": "book-shaped hair ornament and scholarly clothing",
+  "🧸": "plush fabric accents and stitched details",
+  "🎠": "carousel-inspired ribbons and fairground motifs",
+  "🕯️": "candle-flame ornament and warm golden glow",
+  "🕰️": "antique clockwork jewelry and vintage details",
+  "🧬": "double-helix accessories and scientific patterns",
+  "💠": "diamond-shaped geometric ornaments",
+  "🚪": "portal-shaped accessories and dimensional light",
+  "🦴": "fossil-inspired jewelry and pale stone patterns",
+  "☀️": "sunburst ornament and golden rays",
+  "⛈️": "storm-cloud motifs and rain accents",
+  "🌩️": "thundercloud accessory and electric-light patterns",
+  "🍃": "leaf-shaped clips and botanical embroidery",
+  "🌊": "wave-shaped ornaments and sea-glass jewelry",
+  "🌱": "sprout hair accessory and natural green palette",
+  "🔥": "flame-shaped ornament and ember highlights",
+  "🐉": "dragon-inspired humanoid with small dragon horns and scale details",
+  "🦊": "fox ears and one fluffy fox tail, exclusive to Kitsuna (EG-059)",
+  "🧜‍♀️": "mermaid-inspired aquatic details and subtle scales",
+  "🪶": "feather ornaments and elegant plume accessories",
+  "🦌": "small deer antlers and woodland details",
+  "🫧": "translucent bubble accessories and iridescent details",
+  "🦁": "lion-inspired mane hairstyle and golden accents",
+  "🕸️": "web-pattern accessories and delicate spiderweb motifs",
+  "🔬": "laboratory accessories and microscope-inspired jewelry",
+  "💿": "iridescent disc accessories and retro-futuristic styling",
+  "⚛️": "atomic-orbit motifs and scientific luminous accents",
+  "💾": "retro computer motifs and pixel details",
+  "🔌": "circuit-pattern accessories and plug-shaped jewelry",
+  "🎧": "large headphones and audio-wave motifs",
+  "🗃️": "archive motifs and structured techwear",
+  "🛰️": "satellite-inspired accessories and antenna details",
+  "🔣": "arcane glyph patterns and symbolic embroidery",
+  "⚗️": "alchemical flask pendant and glass vials",
+  "🪄": "wand-shaped accessory and magical ribbons",
+  "🐲": "dragon-inspired fantasy character with dragon horns and scale accents",
+  "🧚‍♀️": "fairy character with delicate translucent insect wings and floral details",
+  "🔯": "six-pointed star motifs and celestial geometry",
+  "🃏": "playing-card motifs and asymmetrical jester-inspired accessories",
+  "📷": "camera-inspired accessories and lens-shaped jewelry",
+  "🖌️": "paintbrush accessories and colorful art smock",
+  "📜": "scroll-shaped accessories and parchment textures",
+  "🌺": "hibiscus flower ornaments and tropical botanical patterns",
+  "🧲": "magnet-shaped accessories and magnetic-field motifs",
+  "♾️": "infinity-loop jewelry and continuous flowing patterns",
+  "⏱️": "stopwatch pendant and precise clock details"
+};
+
+function visualMotif(character) {
+  if (character.id === "EG-059") return VISUAL_MOTIFS["🦊"];
+  return VISUAL_MOTIFS[clean(character.emoji, 16).trim()] || "a distinct design based on the character's official symbol, without generic animal traits";
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -67,19 +158,29 @@ export default {
 
       const personality = clean(character.personality, 180).trim();
       const description = clean(character.description, 260).trim();
+      const group = clean(character.group, 100).trim();
+      const species = clean(character.species, 100).trim();
+      const emoji = clean(character.emoji, 16).trim();
+      const color = /^#[0-9a-fA-F]{6}$/.test(character.color) ? character.color : "";
       const visualStyle = clean(body?.style, 120).trim();
+      const motif = visualMotif(character);
+      const foxRule = id === "EG-059"
+        ? "Official fox character Kitsuna: fox ears and one fox tail are appropriate."
+        : "This character is NOT a fox or kitsune. No fox ears, animal ears, tails, kemonomimi traits, or fox-like facial features. Keep ordinary human ears unless the official species and symbol explicitly require another creature feature.";
       const prompt = [
-        "High quality original anime character portrait, friendly fantasy character design,",
-        "single character, head and shoulders composition, centered, expressive face,",
-        "beautiful detailed eyes, polished clean lineart, soft cinematic lighting,",
-        "vibrant harmonious colors, detailed background inspired by the character element,",
-        "professional anime illustration, safe for all ages, fully clothed, wholesome.",
-        "Character name: " + name + ".",
-        "Character ID: " + id + ".",
+        "Create a visually distinct official ElemGirls character portrait, not a generic anime template.",
+        "One character only, head-and-shoulders composition, fully clothed, wholesome all-ages fantasy anime illustration.",
+        "Official symbol: " + (emoji || "none") + ". Official visual motif: " + motif + ".",
+        "Official group: " + group + ". Official species: " + species + ".",
+        color ? "Signature accent color: " + color + "; use it in clothing, accessories and background." : "",
+        "Give this character a unique hairstyle, hair color, eye color, outfit silhouette, accessories and background composition; do not reuse another character's design.",
+        foxRule,
+        "No generic fox-girl, kitsune, catgirl, wolfgirl, animal ears or tail unless explicitly specified by this character's official species and motif.",
+        "Character name: " + name + ". Character ID: " + id + ".",
         personality ? "Personality: " + personality + "." : "",
         description ? "Official character concept: " + description + "." : "",
         visualStyle ? "Art direction: " + visualStyle + "." : "",
-        "Create a distinct original visual identity. No text, no watermark, no logo."
+        "Polished detailed lineart, expressive face, soft cinematic lighting. No text, no watermark, no logo."
       ].filter(Boolean).join(" ");
 
       try {
