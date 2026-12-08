@@ -9,6 +9,9 @@ const state = {
   connectedIds: [],
   conversations: {},
   rooms: {},
+  roomMeta: {},
+  roomSearch: "",
+  roomFilter: "all",
   activeRoomId: null,
   query: "",
   filter: "Todas",
@@ -31,6 +34,7 @@ function loadSaved() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     state.conversations = saved.conversations || {};
     state.rooms = saved.rooms && typeof saved.rooms === "object" ? saved.rooms : {};
+    state.roomMeta = saved.roomMeta && typeof saved.roomMeta === "object" ? saved.roomMeta : {};
     state.activeRoomId = typeof saved.activeRoomId === "string" ? saved.activeRoomId : null;
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
     state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
@@ -40,6 +44,7 @@ function loadSaved() {
   } catch {
     state.conversations = {};
     state.rooms = {};
+    state.roomMeta = {};
     state.activeRoomId = null;
     state.connectedIds = [];
     state.selectedId = null;
@@ -51,6 +56,7 @@ function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     conversations: state.conversations,
     rooms: state.rooms,
+    roomMeta: state.roomMeta,
     activeRoomId: state.activeRoomId,
     connectedIds: state.connectedIds,
     selectedId: state.selectedId,
@@ -71,6 +77,7 @@ function createRoom() {
   const id = `room-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   state.activeRoomId = id;
   state.rooms[id] = { selectedId: state.selectedId, connectedIds: [...state.connectedIds], createdAt: new Date().toISOString() };
+  state.roomMeta[id] = { title: "", favorite: false, pinned: false, updatedAt: new Date().toISOString() };
   state.conversations[id] = [];
   save();
 }
@@ -84,32 +91,57 @@ function groups() {
 }
 
 function roomTitle(key) {
+  const meta = state.roomMeta[key];
+  if (meta?.title?.trim()) return meta.title.trim();
   const ids = key.split("::").filter(Boolean);
   const room = state.rooms[key];
   const participants = room ? [room.selectedId, ...(room.connectedIds || [])] : ids;
   const names = participants.map((id) => state.catalog.find((girl) => girl.id === id)?.name || id);
-  return names.join(" + ");
+  return names.join(" + ") || "Conversación";
 }
 
 function recentRoomsMarkup() {
+  const query = state.roomSearch.trim().toLocaleLowerCase("es");
   const rooms = Object.entries(state.conversations)
     .filter(([, messages]) => Array.isArray(messages) && messages.length)
-    .sort((a, b) => {
-      const aLast = a[1][a[1].length - 1]?.time || "";
-      const bLast = b[1][b[1].length - 1]?.time || "";
-      return bLast.localeCompare(aLast);
+    .filter(([key, messages]) => {
+      const meta = state.roomMeta[key] || {};
+      const favorite = Boolean(meta.favorite);
+      const pinned = Boolean(meta.pinned);
+      if (state.roomFilter === "favorites" && !favorite) return false;
+      if (state.roomFilter === "pinned" && !pinned) return false;
+      if (!query) return true;
+      const searchable = [roomTitle(key), ...messages.slice(-8).map((message) => message.text || "")].join(" ").toLocaleLowerCase("es");
+      return searchable.includes(query);
     })
-    .slice(0, 8);
-  if (!rooms.length) return '<p class="room-empty">Tus conversaciones aparecerán aquí.</p>';
+    .sort((a, b) => {
+      const am = state.roomMeta[a[0]] || {};
+      const bm = state.roomMeta[b[0]] || {};
+      if (Boolean(am.pinned) !== Boolean(bm.pinned)) return am.pinned ? -1 : 1;
+      const at = am.updatedAt || a[1][a[1].length - 1]?.time || "";
+      const bt = bm.updatedAt || b[1][b[1].length - 1]?.time || "";
+      return String(bt).localeCompare(String(at));
+    })
+    .slice(0, 30);
+  if (!rooms.length) return '<p class="room-empty">No hay conversaciones que coincidan. Prueba otro filtro o búsqueda.</p>';
   return rooms.map(([key, messages]) => {
     const preview = messages[messages.length - 1]?.text || "Conversación";
-    return `<button class="room-row ${key === conversationKey() ? "active" : ""}" data-room-key="${escapeHtml(key)}">
-      <span class="room-icon">◌</span><span class="room-copy"><b>${escapeHtml(roomTitle(key))}</b><small>${escapeHtml(preview.slice(0, 58))}</small></span>
-      <span class="room-count">${messages.length}</span>
-    </button>`;
+    const meta = state.roomMeta[key] || {};
+    return `<div class="room-entry ${key === conversationKey() ? "active" : ""}" data-room-entry="${escapeHtml(key)}">
+      <button class="room-open" data-room-key="${escapeHtml(key)}" title="Abrir conversación">
+        <span class="room-icon">${meta.pinned ? "📌" : meta.favorite ? "★" : "◌"}</span>
+        <span class="room-copy"><b>${escapeHtml(roomTitle(key))}</b><small>${escapeHtml(preview.slice(0, 58))}</small></span>
+        <span class="room-count">${messages.length}</span>
+      </button>
+      <div class="room-actions">
+        <button data-room-action="favorite" data-room-id="${escapeHtml(key)}" title="${meta.favorite ? "Quitar de favoritos" : "Añadir a favoritos"}" aria-label="${meta.favorite ? "Quitar de favoritos" : "Añadir a favoritos"}">${meta.favorite ? "★" : "☆"}</button>
+        <button data-room-action="pin" data-room-id="${escapeHtml(key)}" title="${meta.pinned ? "Desfijar" : "Fijar arriba"}" aria-label="${meta.pinned ? "Desfijar" : "Fijar arriba"}">${meta.pinned ? "📌" : "⌃"}</button>
+        <button data-room-action="rename" data-room-id="${escapeHtml(key)}" title="Renombrar" aria-label="Renombrar">✎</button>
+        <button data-room-action="delete" data-room-id="${escapeHtml(key)}" title="Eliminar" aria-label="Eliminar">×</button>
+      </div>
+    </div>`;
   }).join("");
 }
-
 function filteredGirls() {
   const query = state.query.trim().toLocaleLowerCase("es");
   return state.catalog.filter((girl) => {
@@ -378,7 +410,37 @@ function bindEvents() {
     $("#search").setSelectionRange(cursor, cursor);
   });
   $("#group-filter")?.addEventListener("change", (event) => { state.filter = event.target.value; render(); });
+  $("#room-search")?.addEventListener("input", (event) => {
+    state.roomSearch = event.target.value;
+    const cursor = event.target.selectionStart;
+    render();
+    $("#room-search")?.focus();
+    $("#room-search")?.setSelectionRange(cursor, cursor);
+  });
+  $("#room-filter")?.addEventListener("change", (event) => { state.roomFilter = event.target.value; render(); });
   $("#recent-rooms-list")?.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-room-action]");
+    if (action) {
+      const key = action.dataset.roomId;
+      const meta = state.roomMeta[key] || (state.roomMeta[key] = { title: "", favorite: false, pinned: false });
+      if (action.dataset.roomAction === "favorite") meta.favorite = !meta.favorite;
+      if (action.dataset.roomAction === "pin") meta.pinned = !meta.pinned;
+      if (action.dataset.roomAction === "rename") {
+        const next = prompt("Nombre para esta conversación:", roomTitle(key));
+        if (next === null) return;
+        meta.title = next.trim().slice(0, 60);
+      }
+      if (action.dataset.roomAction === "delete") {
+        if (!confirm("¿Eliminar esta conversación y sus mensajes guardados en este dispositivo?")) return;
+        delete state.conversations[key];
+        delete state.rooms[key];
+        delete state.roomMeta[key];
+        if (state.activeRoomId === key) state.activeRoomId = null;
+      }
+      save();
+      render();
+      return;
+    }
     const room = event.target.closest("[data-room-key]");
     if (!room) return;
     const roomId = room.dataset.roomKey;
