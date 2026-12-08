@@ -42,6 +42,57 @@ export default {
       return json({ ok: true, service: "ElemGirls Link AI", model: MODEL, status: "ready" }, 200, origin);
     }
 
+
+    if (request.method === "POST" && url.pathname === "/api/image") {
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ error: "JSON inválido." }, 400, origin); }
+
+      const character = body?.character || {};
+      const id = clean(character.id, 16);
+      const name = clean(character.name, 80).trim();
+      if (!/^EG-\\d{3}$/.test(id) || !name) {
+        return json({ error: "Falta una ficha de ElemGirl válida." }, 400, origin);
+      }
+
+      const personality = clean(character.personality, 180).trim();
+      const description = clean(character.description, 260).trim();
+      const visualStyle = clean(body?.style, 120).trim();
+      const prompt = [
+        "High quality original anime character portrait, friendly fantasy character design,",
+        "single character, head and shoulders composition, centered, expressive face,",
+        "beautiful detailed eyes, polished clean lineart, soft cinematic lighting,",
+        "vibrant harmonious colors, detailed background inspired by the character element,",
+        "professional anime illustration, safe for all ages, fully clothed, wholesome.",
+        "Character name: " + name + ".",
+        "Character ID: " + id + ".",
+        personality ? "Personality: " + personality + "." : "",
+        description ? "Official character concept: " + description + "." : "",
+        visualStyle ? "Art direction: " + visualStyle + "." : "",
+        "Create a distinct original visual identity. No text, no watermark, no logo."
+      ].filter(Boolean).join(" ");
+
+      try {
+        const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+          prompt: prompt.slice(0, 2048),
+          steps: 4
+        });
+        if (!result?.image) return json({ error: "El modelo no devolvió una imagen." }, 502, origin);
+        return json({
+          image: result.image,
+          mimeType: "image/jpeg",
+          model: "@cf/black-forest-labs/flux-1-schnell",
+          characterId: id
+        }, 200, origin);
+      } catch (error) {
+        return json({
+          error: "Cloudflare Workers AI no pudo generar el retrato.",
+          errorName: clean(error?.name, 80),
+          detail: clean(error?.message || String(error), 900)
+        }, 502, origin);
+      }
+    }
+
     if (request.method !== "POST" || url.pathname !== "/api/chat") {
       return json({ error: "Ruta no encontrada." }, 404, origin);
     }
