@@ -3,7 +3,7 @@
 Sitio oficial de chatbots conectables del universo ElemGirls. Es un proyecto independiente del videojuego **ElemGirls**.
 
 ## Funciones
-- Catálogo oficial de 100 personajes (EG-001 a EG-100), leído directamente desde el mismo archivo `src/catalog.json` del repositorio [ElemGirls](https://github.com/Reaccionador2Jeje/ElemGirls).
+- Catálogo oficial de 250 personajes (EG-001 a EG-250), consumido directamente desde el repositorio ElemGirls., leído directamente desde el mismo archivo `src/catalog.json` del repositorio [ElemGirls](https://github.com/Reaccionador2Jeje/ElemGirls).
 - Conversaciones individuales y salas compartidas con hasta seis personajes.
 - Historial local persistente por sala mediante localStorage.
 - Respuestas generativas en español con personalidad contextual por personaje.
@@ -32,6 +32,10 @@ El endpoint de producción es:
 El código desplegado se mantiene en `backend/worker.js`. El Worker usa el binding privado `AI` de Cloudflare Workers AI. No se necesita una API key en el frontend. El prompt se construye con la ficha oficial de cada personaje y el historial reciente de la sala.
 
 Para cambiar el endpoint en otro entorno, define `VITE_ELEMGIRLS_AI_ENDPOINT` durante la compilación. No guardes claves privadas en variables `VITE_*`.
+
+## Variantes coleccionables
+
+Link utiliza las cinco rarezas oficiales (Normal, Rara, Épica, Legendaria y Celestial) y permite elegir una apariencia por personaje. La selección se guarda localmente y en Link Sync. Los desbloqueos y Fragmentos de Aura siguen siendo propiedad del videojuego ElemGirls; Link no altera ni inventa el inventario del juego. Los retratos generados se guardan por personaje y rareza.
 
 ## Datos y canon
 
