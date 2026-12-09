@@ -436,7 +436,7 @@ function chatMarkup(girl, connected, messages) {
   return `
     <div class="chat-header">
       <div class="chat-person">
-        <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${portraitUrl(girl)}" alt="${escapeHtml(girl.name)}" onerror="this.hidden=true"></div>
+        <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${portraitUrl(girl)}" alt="${escapeHtml(girl.name)}" onerror="this.hidden=true"><span class="portrait-fallback">${girl.emoji}</span></div>
         <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p><label class="variant-control"><span>Apariencia</span><select id="variant-select" aria-label="Elegir variante de apariencia">${VARIANT_RARITIES.map((variant) => `<option value="${variant.id}" ${activeVariantId(girl) === variant.id ? "selected" : ""}>${variant.icon} ${variant.label}</option>`).join("")}</select></label></div>
       </div>
       <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button portrait-button" id="generate-portrait" ${state.imageBusyId === girl.id ? "disabled" : ""}>${state.imageBusyId === girl.id ? "◌ Generando..." : "✨ Generar retrato"}</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button" id="profile-open">👤 Perfil</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
@@ -449,7 +449,7 @@ function chatMarkup(girl, connected, messages) {
       ${messages.length ? messages.map((message) => messageMarkup(message)).join("") : `
         <div class="day-divider"><span>COMIENZA UNA NUEVA CONVERSACIÓN</span></div>
         <div class="first-message">
-          <div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${portraitUrl(girl)}" alt="" onerror="this.hidden=true"></div>
+          <div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${portraitUrl(girl)}" alt="" onerror="this.hidden=true"><span class="portrait-fallback">${girl.emoji}</span></div>
           <div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble">¡Holaaa! ${girl.emoji} Soy ${escapeHtml(girl.name)}. ¡Qué bueno que estés aquí! ¿De qué te gustaría hablar?</div><small class="message-time">Ahora</small></div>
         </div>`}
     </div>
@@ -503,7 +503,7 @@ function voiceCallDialog() {
   const girl = activeGirl();
   return `<div class="modal-backdrop voice-backdrop" id="voice-modal"><section class="connect-modal voice-modal">
     <div class="modal-heading"><div><span class="eyebrow">ELEM GIRLS LINK · VOZ IA</span><h3>☎ Llamada con ${escapeHtml(girl?.name || "ElemGirl")}</h3></div><button class="icon-button" id="voice-close" aria-label="Cerrar">×</button></div>
-    <div class="voice-avatar" style="--girl-color:${girl?.color || "#c6b4ff"}"><img src="${girl?.imageUrl || ""}" alt=""></div>
+    <div class="voice-avatar" style="--girl-color:${girl?.color || "#c6b4ff"}"><img src="${portraitUrl(girl)}" alt="" onerror="this.hidden=true"><span class="portrait-fallback">${girl?.emoji || "✦"}</span></div>
     <p id="voice-status" class="voice-status">Pulsa el micrófono para comenzar a hablar.</p>
     <label class="voice-picker-label" for="voice-select">Voz para la llamada</label><select class="voice-picker" id="voice-select"><option value="">Cargando voces disponibles...</option></select>
     <div class="voice-transcript" id="voice-transcript">La conversación aparecerá aquí.</div>
