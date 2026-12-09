@@ -277,3 +277,11 @@ body{min-height:0}
 .portrait-button:disabled{opacity:.65;cursor:wait}
 .profile-avatar img,.mini-avatar img,.hello-avatar img,.voice-avatar img{object-fit:cover}
 @media(max-width:900px){.header-actions{gap:6px}.header-actions .outline-button{padding:8px 9px;font-size:10px}}
+
+
+/* ElemGirls Link · collectible appearance selector */
+.variant-control{display:flex;align-items:center;gap:7px;margin-top:5px;color:#a99eb7;font-size:9px;font-weight:700}
+.variant-control select{max-width:155px;min-width:0;padding:5px 8px;border:1px solid rgba(193,158,220,.28);border-radius:8px;background:#171423;color:#eadcf5;font:inherit;font-size:10px;outline:none}
+.variant-control select:focus{border-color:#c79bdf}
+.mini-avatar img[hidden],.profile-avatar img[hidden],.hello-avatar img[hidden],.voice-avatar img[hidden],.connected-chip img[hidden]{display:none}
+@media(max-width:650px){.variant-control{gap:4px;margin-top:3px}.variant-control select{max-width:120px;font-size:9px}}
