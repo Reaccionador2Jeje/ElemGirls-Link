@@ -1,4 +1,11 @@
 const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const VARIANT_GUIDANCE = {
+  normal: { label: "Normal", visual: "Keep the original official appearance without rarity embellishments." },
+  rare: { label: "Rara", visual: "Add a subtle alternate fabric outfit treatment, refined luminous details and a gentle elemental aura. Preserve face, hair identity, body proportions and signature palette." },
+  epic: { label: "Épica", visual: "Add a ceremonial fabric outfit treatment, elaborate but tasteful accessories and clearly visible elemental effects. Preserve face, hair identity, body proportions and signature palette." },
+  legendary: { label: "Legendaria", visual: "Add a majestic, age-appropriate outfit treatment, unique ornaments and a vivid elemental aura. Preserve face, hair identity, body proportions and signature palette." },
+  celestial: { label: "Celestial", visual: "Add a cosmic-inspired outfit treatment, delicate star-like ornaments and a celestial aura. Preserve face, hair identity, body proportions and signature palette." }
+};
 
 function corsHeaders() {
   return {
@@ -163,6 +170,9 @@ export default {
       const emoji = clean(character.emoji, 16).trim();
       const color = /^#[0-9a-fA-F]{6}$/.test(character.color) ? character.color : "";
       const visualStyle = clean(body?.style, 120).trim();
+      const requestedVariant = clean(character.variantId || body?.variantId, 24);
+      const variantId = Object.hasOwn(VARIANT_GUIDANCE, requestedVariant) ? requestedVariant : "normal";
+      const variant = VARIANT_GUIDANCE[variantId];
       const rawBible = character.visualBible && typeof character.visualBible === "object" ? character.visualBible : {};
       const referenceImage = typeof character.referenceImage === "string" ? character.referenceImage : "";
       const visualBible = {};
@@ -177,6 +187,7 @@ export default {
         "Create a visually distinct official ElemGirls character portrait, not a generic anime template.",
         "IMAGE 0 IS THE OFFICIAL CHARACTER REFERENCE. Preserve the exact identity, face, hair shape, hair color, eye color, skin tone, anatomy and outfit from image 0. Do not reinterpret the character as an animal girl or kitsune. Add collectible-card detail and a themed background without redesigning the character.",
         "One character only, head-and-shoulders composition, fully clothed, wholesome all-ages fantasy anime illustration.",
+        "Collectible appearance variant: " + variant.label + ". " + variant.visual + " This is the SAME character identity, never a clone, sibling or different person.",
         "Official symbol: " + (emoji || "none") + ". Official visual motif: " + motif + ".",
         "Official group: " + group + ". Official species: " + species + ".",
         color ? "Signature accent color: " + color + "; use it in clothing, accessories and background." : "",
@@ -263,6 +274,9 @@ export default {
         })).filter((item) => item.content)
       : [];
     const names = participants.map((item) => clean(item?.name, 80)).filter(Boolean);
+    const requestedVariant = clean(character.variantId, 24);
+    const variantId = Object.hasOwn(VARIANT_GUIDANCE, requestedVariant) ? requestedVariant : "normal";
+    const variant = VARIANT_GUIDANCE[variantId];
     const recoveryMode = body.mode === "hacki-recovery";
     const memory = Array.isArray(body.memory) ? body.memory.slice(0, 20).map((item) => clean(item, 240).trim()).filter(Boolean) : [];
     const rawProfile = body.userProfile && typeof body.userProfile === "object" ? body.userProfile : {};
@@ -283,6 +297,7 @@ export default {
       "Ante solicitudes peligrosas, ilegales o dañinas, no des instrucciones; redirige con cuidado a una alternativa segura.",
       `Personaje: ${clean(character.name, 80)} (${clean(character.id, 32)}). Grupo: ${clean(character.group, 100)}. Especie: ${clean(character.species, 100)}.`,
       `Personalidad: ${clean(character.personality, 500)}. Descripción: ${clean(character.description, 700)}. Emoji: ${clean(character.emoji, 12)}.`,
+      `Apariencia seleccionada: variante ${variant.label}. Es la misma identidad y persona; la rareza solo cambia su presentación visual. No inventes recuerdos, poderes, historia ni rasgos de personalidad por la variante.`,
       `Otras participantes: ${names.filter((name) => name !== clean(character.name, 80)).join(", ")}.`,
       memory.length ? `RECUERDOS PERSISTENTES QUE EL USUARIO GUARDÓ PARA TI (úsalos solo cuando sean relevantes y no inventes otros): ${memory.map((item, index) => `${index + 1}. ${item}`).join(" | ")}` : "No tienes recuerdos persistentes guardados por el usuario.",
       (userProfile.displayName || userProfile.about || userProfile.interests) ? `PERFIL DEL USUARIO (datos que eligió compartir; úsalos con discreción y no los repitas innecesariamente): Nombre: ${userProfile.displayName || "no indicado"}. Sobre mí: ${userProfile.about || "no indicado"}. Intereses: ${userProfile.interests || "no indicados"}.` : "El usuario no ha configurado un perfil personal.",
