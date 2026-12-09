@@ -1,5 +1,6 @@
 import "./styles.css";
 import { loadCatalog } from "./lib/catalog.js";
+import { VARIANT_RARITIES, getVariant } from "./lib/variants.js";
 import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
 import { beginLinkLogin, finishLinkLogin, linkLogout, linkSyncNow, fetchLinkSync, queueLinkSync, getLinkSyncStatus } from "./lib/link-sync.js";
 
@@ -8,6 +9,7 @@ const IMAGE_ENDPOINT = (import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://e
 const IMAGE_DB_NAME = "elemgirls-link-portraits";
 const state = {
   catalog: [],
+  variantSelections: {},
   selectedId: null,
   connectedIds: [],
   conversations: {},
@@ -52,6 +54,7 @@ function loadSaved() {
     state.activeRoomId = typeof saved.activeRoomId === "string" ? saved.activeRoomId : null;
     state.connectedIds = Array.isArray(saved.connectedIds) ? saved.connectedIds : [];
     state.selectedId = typeof saved.selectedId === "string" ? saved.selectedId : null;
+    state.variantSelections = saved.variantSelections && typeof saved.variantSelections === "object" ? saved.variantSelections : {};
     state.voiceName = typeof saved.voiceName === "string" ? saved.voiceName : "";
     const recovery = saved.recovery && typeof saved.recovery === "object" ? saved.recovery : {};
     state.recovery = { team: Array.isArray(recovery.team) ? recovery.team.slice(0, 3) : ["", "", ""], phase: Math.max(0, Math.min(4, Number(recovery.phase) || 0)), completed: Boolean(recovery.completed), log: Array.isArray(recovery.log) ? recovery.log.slice(-12) : [] };
@@ -63,6 +66,7 @@ function loadSaved() {
     state.activeRoomId = null;
     state.connectedIds = [];
     state.selectedId = null;
+    state.variantSelections = {};
     state.recovery = { team: ["", "", ""], phase: 0, completed: false, log: [] };
   }
 }
@@ -77,6 +81,7 @@ function save() {
     activeRoomId: state.activeRoomId,
     connectedIds: state.connectedIds,
     selectedId: state.selectedId,
+    variantSelections: state.variantSelections,
     voiceName: state.voiceName,
     recovery: state.recovery
   }));
@@ -84,7 +89,7 @@ function save() {
 }
 
 function exportSyncPayload() {
-  return { schemaVersion: 1, conversations: state.conversations, rooms: state.rooms, roomMeta: state.roomMeta, memories: state.memories, profile: state.profile, activeRoomId: state.activeRoomId, connectedIds: state.connectedIds, selectedId: state.selectedId, voiceName: state.voiceName, recovery: state.recovery, updatedAt: new Date().toISOString() };
+  return { schemaVersion: 1, variantSelections: state.variantSelections, conversations: state.conversations, rooms: state.rooms, roomMeta: state.roomMeta, memories: state.memories, profile: state.profile, activeRoomId: state.activeRoomId, connectedIds: state.connectedIds, selectedId: state.selectedId, voiceName: state.voiceName, recovery: state.recovery, updatedAt: new Date().toISOString() };
 }
 function mergeSyncPayload(remote) {
   if (!remote || remote.schemaVersion !== 1) return;
@@ -105,6 +110,7 @@ function mergeSyncPayload(remote) {
   state.activeRoomId = local.activeRoomId || remote.activeRoomId || null;
   state.connectedIds = local.connectedIds?.length ? local.connectedIds : (remote.connectedIds || []);
   state.selectedId = local.selectedId || remote.selectedId || state.selectedId;
+  state.variantSelections = { ...(remote.variantSelections || {}), ...(local.variantSelections || {}) };
   state.voiceName = local.voiceName || remote.voiceName || "";
   state.recovery = local.recovery?.log?.length ? local.recovery : (remote.recovery || local.recovery);
 }
@@ -136,9 +142,19 @@ async function loadPortraits() {
     });
     for (let i = 0; i < ids.length; i++) {
       const key = String(ids[i] || "");
-      if (!key.startsWith("v3:")) continue;
-      const girl = state.catalog.find((item) => item.id === key.slice(3));
-      if (girl && typeof portraits[i] === "string") girl.imageUrl = portraits[i];
+      if (key.startsWith("v3:")) {
+        const girl = state.catalog.find((item) => item.id === key.slice(3));
+        if (girl && typeof portraits[i] === "string") girl.imageUrl = portraits[i];
+        continue;
+      }
+      if (key.startsWith("v4:")) {
+        const [, id, rarity] = key.split(":");
+        const girl = state.catalog.find((item) => item.id === id);
+        if (girl && typeof portraits[i] === "string" && VARIANT_RARITIES.some((item) => item.id === rarity)) {
+          girl.variantImages ||= {};
+          girl.variantImages[rarity] = portraits[i];
+        }
+      }
     }
     db.close();
   } catch (error) {
@@ -146,11 +162,11 @@ async function loadPortraits() {
   }
 }
 
-async function savePortrait(id, dataURI) {
+async function savePortrait(id, rarity, dataURI) {
   const db = await openPortraitDB();
   await new Promise((resolve, reject) => {
     const transaction = db.transaction("portraits", "readwrite");
-    transaction.objectStore("portraits").put(dataURI, `v3:${id}`);
+    transaction.objectStore("portraits").put(dataURI, `v4:${id}:${rarity}`);
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error);
   });
@@ -206,6 +222,8 @@ async function buildVisualBible(girl) {
 async function generatePortrait() {
   const girl = activeGirl();
   if (!girl || state.imageBusyId) return;
+  const rarityId = activeVariantId(girl);
+  const rarity = getVariant(rarityId);
   state.imageBusyId = girl.id;
   render();
   try {
@@ -223,21 +241,24 @@ async function generatePortrait() {
           species: girl.species,
           emoji: girl.emoji,
           color: girl.color,
+          variantId: rarityId,
           visualBible,
           referenceImage: visualBible.referenceImage
         },
-        style: "soft pastel fantasy anime illustration, consistent character sheet quality"
+        style: "soft pastel fantasy anime illustration, consistent character sheet quality",
+        variantId: rarityId
       })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || `Cloudflare Workers AI respondió HTTP ${response.status}.`);
     if (!result.image) throw new Error("El modelo no devolvió una imagen.");
     const dataURI = `data:${result.mimeType || "image/jpeg"};base64,${result.image}`;
-    girl.imageUrl = dataURI;
-    try { await savePortrait(girl.id, dataURI); }
+    girl.variantImages ||= {};
+    girl.variantImages[rarityId] = dataURI;
+    try { await savePortrait(girl.id, rarityId, dataURI); }
     catch (storageError) { console.warn("No se pudo guardar el retrato:", storageError); }
   } catch (error) {
-    alert(`No se pudo generar el retrato de ${girl.name}: ${error.message}`);
+    alert(`No se pudo generar el retrato ${rarity.label} de ${girl.name}: ${error.message}`);
   } finally {
     state.imageBusyId = null;
     render();
@@ -246,6 +267,19 @@ async function generatePortrait() {
 
 function activeGirl() {
   return state.catalog.find((girl) => girl.id === state.selectedId);
+}
+
+function activeVariantId(girl) {
+  return state.variantSelections[girl?.id] || "normal";
+}
+
+function portraitUrl(girl) {
+  if (!girl) return "";
+  return girl.variantImages?.[activeVariantId(girl)] || girl.imageUrl;
+}
+
+function withVariant(girl) {
+  return { ...girl, variantId: activeVariantId(girl), variantLabel: getVariant(activeVariantId(girl)).label };
 }
 
 function conversationKey() {
@@ -334,7 +368,7 @@ function filteredGirls() {
 function render() {
   const girl = activeGirl();
   const messages = currentMessages();
-  const connected = state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean);
+  const connected = state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean).map(withVariant);
   app.innerHTML = `
     <div class="shell">
       <header class="topbar">
@@ -342,7 +376,7 @@ function render() {
           <span class="brand-mark">✦</span>
           <span>ElemGirls <b>Link</b><small>EL UNIVERSO CONECTADO</small></span>
         </a>
-        <div class="topbar-right"><span class="online-dot"></span> 100 chicas disponibles <span class="top-divider"></span><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
+        <div class="topbar-right"><span class="online-dot"></span> 250 chicas disponibles <span class="top-divider"></span><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
       </header>
       <main class="workspace">
         <aside class="sidebar">
@@ -352,8 +386,8 @@ function render() {
           <div class="girl-list" id="girl-list">
             ${filteredGirls().map((item) => `
               <button class="girl-row ${item.id === state.selectedId ? "active" : ""}" data-girl="${item.id}">
-                <span class="mini-avatar" style="--girl-color:${item.color}"><img src="${item.imageUrl}" alt="" loading="lazy"><i>${item.emoji}</i></span>
-                <span class="girl-info"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.group)}</small></span>
+                <span class="mini-avatar" style="--girl-color:${item.color}"><img src="${portraitUrl(item)}" alt="" loading="lazy" onerror="this.hidden=true"><i>${item.emoji}</i></span>
+                <span class="girl-info"><b>${escapeHtml(item.name)}</b><small>${escapeHtml(item.group)} · ${getVariant(activeVariantId(item)).label}</small></span>
                 <span class="row-arrow">›</span>
               </button>`).join("") || '<p class="empty-list">No encontramos personajes con esa búsqueda.</p>'}
           </div>
@@ -367,13 +401,13 @@ function render() {
             </select>
             <div id="recent-rooms-list">${recentRoomsMarkup()}</div>
           </section>
-          <div class="sidebar-foot"><span class="tiny-spark">✦</span> Catálogo oficial · EG-001 a EG-100</div>
+          <div class="sidebar-foot"><span class="tiny-spark">✦</span> Catálogo oficial · EG-001 a EG-250</div>
         </aside>
         <section class="chat-area">
           ${girl ? chatMarkup(girl, connected, messages) : welcomeMarkup()}
         </section>
       </main>
-      <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 100 historias se encuentren.</span><span>AtDev · 2026</span></footer>
+      <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 250 historias se encuentren.</span><span>AtDev · 2026</span></footer>
     </div>
     ${state.showAccount ? accountDialogMarkup() : ""}`;
   bindEvents();
@@ -392,7 +426,7 @@ function welcomeMarkup() {
     <span class="eyebrow">BIENVENIDO A LUMINA</span>
     <h2>Las conversaciones<br>comienzan aquí.</h2>
     <p>Elige una ElemGirl para conocerla. Puedes conversar con ella a solas o conectar a varias en una misma sala.</p>
-    <div class="welcome-stats"><div><b>100</b><small>PERSONAJES</small></div><i></i><div><b>∞</b><small>CONEXIONES</small></div><i></i><div><b>1</b><small>UNIVERSO</small></div></div>
+    <div class="welcome-stats"><div><b>250</b><small>PERSONAJES</small></div><i></i><div><b>∞</b><small>CONEXIONES</small></div><i></i><div><b>1</b><small>UNIVERSO</small></div></div>
     <span class="welcome-hint">← Selecciona una chica en la lista</span>
   </div>`;
 }
@@ -402,20 +436,20 @@ function chatMarkup(girl, connected, messages) {
   return `
     <div class="chat-header">
       <div class="chat-person">
-        <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt="${escapeHtml(girl.name)}"></div>
-        <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p></div>
+        <div class="profile-avatar" style="--girl-color:${girl.color}"><img src="${portraitUrl(girl)}" alt="${escapeHtml(girl.name)}" onerror="this.hidden=true"></div>
+        <div><span class="eyebrow">CONVERSACIÓN PRIVADA</span><h2>${escapeHtml(girl.name)} <span>${girl.emoji}</span></h2><p>${escapeHtml(girl.personality)} · ${escapeHtml(girl.group)}</p><label class="variant-control"><span>Apariencia</span><select id="variant-select" aria-label="Elegir variante de apariencia">${VARIANT_RARITIES.map((variant) => `<option value="${variant.id}" ${activeVariantId(girl) === variant.id ? "selected" : ""}>${variant.icon} ${variant.label}</option>`).join("")}</select></label></div>
       </div>
       <div class="header-actions"><button class="outline-button" id="new-chat">＋ Nuevo chat</button><button class="outline-button voice-call-button" id="voice-call">☎ Llamada IA</button><button class="outline-button portrait-button" id="generate-portrait" ${state.imageBusyId === girl.id ? "disabled" : ""}>${state.imageBusyId === girl.id ? "◌ Generando..." : "✨ Generar retrato"}</button><button class="outline-button" id="connect-toggle">＋ Conectar chicas</button><button class="outline-button" id="memory-open">🧠 Memoria</button><button class="outline-button" id="profile-open">👤 Perfil</button><button class="outline-button recovery-open" id="recovery-open">🤖 Hacki Recovery</button><button class="icon-button" id="clear-chat" title="Limpiar conversación" aria-label="Limpiar conversación">⌫</button></div>
     </div>
     <div class="connection-bar">
       <div class="connection-copy"><span class="connection-icon">⌘</span><div><b>Conexiones de esta sala</b><small>${connected.length ? `${connected.length} chica(s) conectada(s)` : "Conecta a más ElemGirls para crear una conversación grupal."}</small></div></div>
-      <div class="connection-avatars">${connected.map((item) => `<button class="connected-chip" data-remove="${item.id}" title="Desconectar a ${escapeHtml(item.name)}"><img src="${item.imageUrl}" alt=""><span>${escapeHtml(item.name)}</span><i>×</i></button>`).join("")}</div>
+      <div class="connection-avatars">${connected.map((item) => `<button class="connected-chip" data-remove="${item.id}" title="Desconectar a ${escapeHtml(item.name)}"><img src="${portraitUrl(item)}" alt="" onerror="this.hidden=true"><span>${escapeHtml(item.name)}</span><i>×</i></button>`).join("")}</div>
     </div>
     <div class="messages" id="messages">
       ${messages.length ? messages.map((message) => messageMarkup(message)).join("") : `
         <div class="day-divider"><span>COMIENZA UNA NUEVA CONVERSACIÓN</span></div>
         <div class="first-message">
-          <div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${girl.imageUrl}" alt=""></div>
+          <div class="hello-avatar" style="--girl-color:${girl.color}"><img src="${portraitUrl(girl)}" alt="" onerror="this.hidden=true"></div>
           <div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble">¡Holaaa! ${girl.emoji} Soy ${escapeHtml(girl.name)}. ¡Qué bueno que estés aquí! ¿De qué te gustaría hablar?</div><small class="message-time">Ahora</small></div>
         </div>`}
     </div>
@@ -563,7 +597,7 @@ async function startVoiceRecognition() {
 }
 
 async function sendVoiceMessage(text) {
-  const participants = [activeGirl(), ...state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean)];
+  const participants = [activeGirl(), ...state.connectedIds.map((id) => state.catalog.find((item) => item.id === id)).filter(Boolean)].map(withVariant);
   const key = conversationKey();
   const messages = state.conversations[key] || [];
   const meta = state.roomMeta[key] || (state.roomMeta[key] = { title: "", favorite: false, pinned: false });
@@ -687,6 +721,14 @@ function bindEvents() {
     state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId);
     state.activeRoomId = null;
     state.showConnect = false;
+    render();
+  });
+  $("#variant-select")?.addEventListener("change", (event) => {
+    if (!state.selectedId) return;
+    const next = event.target.value;
+    if (!VARIANT_RARITIES.some((variant) => variant.id === next)) return;
+    state.variantSelections[state.selectedId] = next;
+    save();
     render();
   });
   $("#new-chat")?.addEventListener("click", () => {
