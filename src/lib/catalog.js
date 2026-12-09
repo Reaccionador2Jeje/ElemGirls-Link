@@ -2,8 +2,8 @@ const CATALOG_URL = "https://raw.githubusercontent.com/Reaccionador2Jeje/ElemGir
 const CHARACTER_ASSET_BASE = "https://raw.githubusercontent.com/Reaccionador2Jeje/ElemGirls/main/public/characters/";
 
 function validateCatalog(catalog) {
-  if (!Array.isArray(catalog) || catalog.length !== 100) {
-    throw new Error("El catálogo oficial debe contener las 100 ElemGirls.");
+  if (!Array.isArray(catalog) || catalog.length !== 250) {
+    throw new Error("El catálogo oficial debe contener las 250 ElemGirls.");
   }
 
   const ids = new Set();
@@ -18,6 +18,9 @@ function validateCatalog(catalog) {
       throw new Error(`La imagen oficial de ${girl.id} tiene una ruta inesperada.`);
     }
     ids.add(girl.id);
+  }
+  if (ids.size !== 250 || !catalog.some((girl) => girl.id === "EG-250")) {
+    throw new Error("El catálogo oficial debe incluir las identidades EG-001 a EG-250.");
   }
 }
 
