@@ -285,3 +285,7 @@ body{min-height:0}
 .variant-control select:focus{border-color:#c79bdf}
 .mini-avatar img[hidden],.profile-avatar img[hidden],.hello-avatar img[hidden],.voice-avatar img[hidden],.connected-chip img[hidden]{display:none}
 @media(max-width:650px){.variant-control{gap:4px;margin-top:3px}.variant-control select{max-width:120px;font-size:9px}}
+
+.portrait-fallback{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:25px;pointer-events:none}
+.profile-avatar,.hello-avatar,.voice-avatar{position:relative}
+.profile-avatar img[hidden]~.portrait-fallback,.hello-avatar img[hidden]~.portrait-fallback,.voice-avatar img[hidden]~.portrait-fallback{display:flex}
