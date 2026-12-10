@@ -1,4 +1,6 @@
 import "./styles.css";
+import "./encyclopedia.css";
+import { encyclopediaMarkup } from "./lib/encyclopedia.js";
 import { loadCatalog } from "./lib/catalog.js";
 import { VARIANT_RARITIES, getVariant } from "./lib/variants.js";
 import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
@@ -9,6 +11,10 @@ const IMAGE_ENDPOINT = (import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://e
 const IMAGE_DB_NAME = "elemgirls-link-portraits";
 const state = {
   catalog: [],
+  showEncyclopedia: false,
+  encyclopediaQuery: "",
+  encyclopediaGroup: "Todas",
+  encyclopediaSelectedId: null,
   variantSelections: {},
   selectedId: null,
   connectedIds: [],
@@ -376,7 +382,7 @@ function render() {
           <span class="brand-mark">✦</span>
           <span>ElemGirls <b>Link</b><small>EL UNIVERSO CONECTADO</small></span>
         </a>
-        <div class="topbar-right"><span class="online-dot"></span> 250 chicas disponibles <span class="top-divider"></span><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
+        <div class="topbar-right"><span class="online-dot"></span> 250 chicas disponibles <span class="top-divider"></span><button class="outline-button" id="encyclopedia-open">📚 Enciclopedia</button><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
       </header>
       <main class="workspace">
         <aside class="sidebar">
@@ -409,7 +415,8 @@ function render() {
       </main>
       <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 250 historias se encuentren.</span><span>AtDev · 2026</span></footer>
     </div>
-    ${state.showAccount ? accountDialogMarkup() : ""}`;
+    ${state.showAccount ? accountDialogMarkup() : ""}
+    ${state.showEncyclopedia ? encyclopediaMarkup(state.catalog, state.encyclopediaQuery, state.encyclopediaGroup, state.encyclopediaSelectedId || state.selectedId) : ""}`;
   bindEvents();
 }
 
@@ -663,6 +670,17 @@ function recoveryDialog() {
 }
 
 function bindEvents() {
+  $("#encyclopedia-open")?.addEventListener("click", () => { state.encyclopediaSelectedId = state.selectedId; state.showEncyclopedia = true; render(); });
+  $("#encyclopedia-close")?.addEventListener("click", () => { state.showEncyclopedia = false; render(); });
+  $("#encyclopedia-modal")?.addEventListener("click", (event) => { if (event.target.id === "encyclopedia-modal") { state.showEncyclopedia = false; render(); } });
+  $("#encyclopedia-search")?.addEventListener("input", (event) => { state.encyclopediaQuery = event.target.value; const cursor = event.target.selectionStart; render(); $("#encyclopedia-search")?.focus(); $("#encyclopedia-search")?.setSelectionRange(cursor, cursor); });
+  $("#encyclopedia-group")?.addEventListener("change", (event) => { state.encyclopediaGroup = event.target.value; render(); });
+  $("#encyclopedia-modal")?.addEventListener("click", (event) => {
+    const entry = event.target.closest("[data-encyclopedia-id]");
+    if (entry) { state.encyclopediaSelectedId = entry.dataset.encyclopediaId; render(); return; }
+    const chat = event.target.closest("[data-chat-id]");
+    if (chat) { state.selectedId = chat.dataset.chatId; state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId); state.activeRoomId = null; state.showEncyclopedia = false; render(); }
+  });
   $("#search")?.addEventListener("input", (event) => {
     state.query = event.target.value;
     const cursor = event.target.selectionStart;
