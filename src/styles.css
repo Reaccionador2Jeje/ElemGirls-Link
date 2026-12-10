@@ -289,3 +289,106 @@ body{min-height:0}
 .portrait-fallback{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:25px;pointer-events:none}
 .profile-avatar,.hello-avatar,.voice-avatar{position:relative}
 .profile-avatar img[hidden]~.portrait-fallback,.hello-avatar img[hidden]~.portrait-fallback,.voice-avatar img[hidden]~.portrait-fallback{display:flex}
+
+
+/* Mobile-first navigation redesign — distinct screens instead of compressed panels. */
+.mobile-nav{display:none}
+@media(max-width:650px){
+  .topbar{height:58px;min-height:58px;flex-basis:58px;padding:0 14px}
+  .brand{font-size:14px;gap:8px}
+  .brand-mark{width:32px;height:32px;border-radius:11px;font-size:19px}
+  .brand small{font-size:6px;letter-spacing:1.4px}
+  .topbar-right{gap:7px}
+  .topbar-right .online-dot{display:none}
+  .topbar-right #encyclopedia-open,.topbar-right #relationships-open{display:none}
+  .sync-account-button{font-size:8px;padding:6px 8px}
+  .workspace{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+    flex:1 1 0;
+    height:0;
+    min-height:0;
+    padding:8px 9px 7px;
+    gap:0;
+    overflow:hidden;
+  }
+  .sidebar,.chat-area{grid-column:1;grid-row:1;width:100%;height:100%;min-height:0;max-height:none;border-radius:17px}
+  .workspace.mobile-tab-chat .sidebar,
+  .workspace.mobile-tab-girls .chat-area,
+  .workspace.mobile-tab-activity .chat-area{display:none}
+  .workspace.mobile-tab-girls .sidebar,
+  .workspace.mobile-tab-activity .sidebar{display:flex}
+  .workspace.mobile-tab-girls .recent-rooms{display:none}
+  .workspace.mobile-tab-girls .girl-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:5px 10px 12px}
+  .workspace.mobile-tab-girls .girl-row{min-height:64px;padding:8px;gap:9px;border:1px solid var(--line);background:rgba(255,255,255,.025);border-radius:12px}
+  .workspace.mobile-tab-girls .girl-row.active{border-color:rgba(229,169,213,.55);background:rgba(211,159,224,.12)}
+  .workspace.mobile-tab-girls .mini-avatar{width:42px;height:46px;border-radius:11px}
+  .workspace.mobile-tab-girls .girl-info b{font-size:11px}
+  .workspace.mobile-tab-girls .girl-info small{font-size:8px}
+  .workspace.mobile-tab-activity .side-heading,
+  .workspace.mobile-tab-activity .searchbox,
+  .workspace.mobile-tab-activity .filter-wrap,
+  .workspace.mobile-tab-activity .girl-list,
+  .workspace.mobile-tab-activity .sidebar-foot{display:none}
+  .workspace.mobile-tab-activity .recent-rooms{
+    display:flex;flex:1 1 auto;min-height:0;max-height:none;margin:0;padding:16px 13px;gap:10px;
+    border-top:0;overflow:hidden
+  }
+  .workspace.mobile-tab-activity .rooms-heading{margin-bottom:3px}
+  .workspace.mobile-tab-activity .rooms-heading .eyebrow{font-size:10px}
+  .workspace.mobile-tab-activity .rooms-heading>span:last-child{font-size:9px}
+  .workspace.mobile-tab-activity .room-search,.workspace.mobile-tab-activity .room-filter{min-height:42px;padding:10px 12px;font-size:12px;border-radius:11px}
+  .workspace.mobile-tab-activity .recent-rooms #recent-rooms-list{display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;max-height:none;overflow:auto}
+  .workspace.mobile-tab-activity .room-entry{padding:5px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
+  .workspace.mobile-tab-activity .room-open{padding:8px;gap:10px}
+  .workspace.mobile-tab-activity .room-open .room-icon{width:34px;height:34px;flex-basis:34px;font-size:17px}
+  .workspace.mobile-tab-activity .room-open .room-copy b{font-size:11px}
+  .workspace.mobile-tab-activity .room-open .room-copy small{font-size:9px}
+  .workspace.mobile-tab-activity .room-actions button{width:29px;height:32px;font-size:14px}
+  .chat-area{display:flex;overflow:hidden}
+  .chat-header{align-items:flex-start;padding:11px 12px;gap:8px}
+  .chat-person{align-items:center;min-width:0;flex:1}
+  .profile-avatar{width:43px;height:48px}
+  .chat-person h2{font-size:14px}
+  .chat-person p{display:block;font-size:9px;line-height:1.35}
+  .chat-person .eyebrow{font-size:7px}
+  .variant-control{flex-wrap:wrap}
+  .header-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;flex:0 0 auto;max-width:142px}
+  .header-actions .outline-button{min-height:34px;padding:6px 7px;font-size:9px;white-space:normal}
+  .header-actions #voice-call,.header-actions #generate-portrait,.header-actions #memory-open,.header-actions #profile-open,.header-actions #recovery-open,.header-actions #clear-chat{display:none}
+  .header-actions #new-chat,.header-actions #connect-toggle{display:block}
+  .connection-bar{min-height:56px;padding:8px 11px;gap:8px}
+  .connection-copy{min-width:0;gap:7px}
+  .connection-copy b{font-size:10px}
+  .connection-copy small{font-size:8px;max-width:165px}
+  .connection-avatars{max-width:42%;max-height:40px;overflow:auto}
+  .connected-chip{padding:3px}
+  .connected-chip img{width:25px;height:25px}
+  .messages{padding:14px 12px;gap:12px}
+  .bubble{font-size:13px;padding:11px 13px}
+  .composer-wrap{padding:10px 10px max(10px,env(safe-area-inset-bottom))}
+  .composer-hint{display:none}
+  .composer{gap:7px}
+  .composer input{min-height:44px;padding:11px 12px;font-size:13px}
+  .send-button{min-width:76px;min-height:44px;padding:0 12px;font-size:11px}
+  .mode-note{font-size:8px;margin:6px 2px 0}
+  .welcome{padding:18px 14px}
+  .mobile-nav{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+    flex:0 0 auto;min-height:62px;padding:6px 8px max(7px,env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:rgba(19,16,31,.98);
+  }
+  .mobile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;border:0;border-radius:11px;background:transparent;color:#948ba6}
+  .mobile-nav button span{font-size:19px;line-height:1}
+  .mobile-nav button small{font-size:9px;font-weight:700}
+  .mobile-nav button.active{background:rgba(210,169,230,.12);color:#f0c8e7}
+  .footer{display:none}
+  .connect-modal{width:100%;max-height:calc(100dvh - 28px);padding:15px;border-radius:16px}
+  .connect-options{grid-template-columns:1fr;gap:7px}
+  .connect-option{min-height:53px;padding:8px;border:1px solid var(--line);border-radius:11px}
+  .connect-option b{font-size:11px}
+  .connect-option small{font-size:9px}
+  .modal-actions .send-button{min-height:42px}
+}
+@media(min-width:651px){.mobile-nav{display:none!important}}
