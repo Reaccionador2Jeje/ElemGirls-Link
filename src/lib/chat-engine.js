@@ -51,6 +51,7 @@ export async function getGirlReply(girl, message, history, participants = [girl]
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           character: girl,
+          encyclopediaProfile: girl.encyclopediaProfile || null,
           participants,
           message,
           history: history.slice(-16),
