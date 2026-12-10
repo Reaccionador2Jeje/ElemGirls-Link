@@ -52,3 +52,9 @@
  .encyclopedia-facts>div{padding:9px}
  .encyclopedia-footer{flex-direction:column;gap:4px;padding:8px 11px}
 }
+
+.encyclopedia-section{margin:0 0 16px}
+.encyclopedia-section h4{margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid var(--line);font:800 12px Manrope;color:#dfc4f2}
+.encyclopedia-section .encyclopedia-facts{margin-bottom:8px}
+.encyclopedia-identity>small{display:block;margin-top:8px;color:#a99eb7;font-size:9px}
+.encyclopedia-canon-note{margin:12px 0;padding:10px 12px;border:1px solid rgba(222,185,132,.22);border-radius:9px;background:rgba(222,185,132,.06);color:#d9c7aa;font-size:10px;line-height:1.55}
