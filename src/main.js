@@ -12,6 +12,7 @@ const IMAGE_ENDPOINT = (import.meta.env.VITE_ELEMGIRLS_AI_ENDPOINT || "https://e
 const IMAGE_DB_NAME = "elemgirls-link-portraits";
 const state = {
   catalog: [],
+  mobileTab: "chat",
   showEncyclopedia: false,
   showRelationships: false,
   relationshipQuery: "",
@@ -387,7 +388,7 @@ function render() {
         </a>
         <div class="topbar-right"><span class="online-dot"></span> 250 chicas disponibles <span class="top-divider"></span><button class="outline-button" id="encyclopedia-open">📚 Enciclopedia</button><button class="outline-button" id="relationships-open">🕸️ Relaciones</button><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
       </header>
-      <main class="workspace">
+      <main class="workspace mobile-tab-${state.mobileTab}">
         <aside class="sidebar">
           <div class="side-heading"><div><span class="eyebrow">TU UNIVERSO</span><h1>Personajes</h1></div><span class="count-pill">${state.catalog.length}</span></div>
           <label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Buscar una ElemGirl..." value="${escapeHtml(state.query)}"></label>
@@ -416,6 +417,7 @@ function render() {
           ${girl ? chatMarkup(girl, connected, messages) : welcomeMarkup()}
         </section>
       </main>
+      <nav class="mobile-nav" aria-label="Navegación principal"><button type="button" data-mobile-tab="chat" class="${state.mobileTab === "chat" ? "active" : ""}"><span>⌂</span><small>Inicio</small></button><button type="button" data-mobile-tab="girls" class="${state.mobileTab === "girls" ? "active" : ""}"><span>✦</span><small>ElemGirls</small></button><button type="button" data-mobile-tab="activity" class="${state.mobileTab === "activity" ? "active" : ""}"><span>◷</span><small>Actividad</small></button><button type="button" data-mobile-tab="profile" class="${state.mobileTab === "profile" ? "active" : ""}"><span>♙</span><small>Perfil</small></button></nav>
       <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 250 historias se encuentren.</span><span>AtDev · 2026</span></footer>
     </div>
     ${state.showAccount ? accountDialogMarkup() : ""}
@@ -674,6 +676,7 @@ function recoveryDialog() {
 }
 
 function bindEvents() {
+  document.querySelectorAll("[data-mobile-tab]").forEach((button) => button.addEventListener("click", () => { state.mobileTab = button.dataset.mobileTab; if (state.mobileTab === "profile") { state.showProfile = true; state.mobileTab = "chat"; } render(); }));
   $("#relationships-open")?.addEventListener("click", () => { state.showRelationships = true; state.relationshipQuery = ""; render(); });
   $("#relationships-close")?.addEventListener("click", () => { state.showRelationships = false; render(); });
   $("#relationships-modal")?.addEventListener("click", (event) => {
@@ -691,7 +694,7 @@ function bindEvents() {
     const entry = event.target.closest("[data-encyclopedia-id]");
     if (entry) { state.encyclopediaSelectedId = entry.dataset.encyclopediaId; render(); return; }
     const chat = event.target.closest("[data-chat-id]");
-    if (chat) { state.selectedId = chat.dataset.chatId; state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId); state.activeRoomId = null; state.showEncyclopedia = false; render(); }
+    if (chat) { state.selectedId = chat.dataset.chatId; state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId); state.activeRoomId = null; state.showEncyclopedia = false; state.mobileTab = "chat"; render(); }
   });
   $("#search")?.addEventListener("input", (event) => {
     state.query = event.target.value;
@@ -737,6 +740,7 @@ function bindEvents() {
     const roomId = room.dataset.roomKey;
     const savedRoom = state.rooms[roomId];
     const ids = roomId.split("::").filter(Boolean);
+    state.mobileTab = "chat";
     state.activeRoomId = savedRoom ? roomId : null;
     state.selectedId = savedRoom?.selectedId || ids[0] || state.catalog[0]?.id;
     state.connectedIds = savedRoom?.connectedIds || ids.slice(1);
@@ -751,6 +755,7 @@ function bindEvents() {
     state.connectedIds = state.connectedIds.filter((id) => id !== state.selectedId);
     state.activeRoomId = null;
     state.showConnect = false;
+    state.mobileTab = "chat";
     render();
   });
   $("#variant-select")?.addEventListener("change", (event) => {
