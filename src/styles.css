@@ -392,3 +392,36 @@ body{min-height:0}
   .modal-actions .send-button{min-height:42px}
 }
 @media(min-width:651px){.mobile-nav{display:none!important}}
+
+
+/* Interactive first-contact experience */
+.starter-experience{
+  flex:0 0 auto;margin:0 18px 12px;padding:13px 14px 14px;
+  border:1px solid rgba(193,158,220,.2);border-radius:16px;
+  background:linear-gradient(135deg,rgba(111,82,151,.15),rgba(44,35,68,.22));
+  animation:starter-arrive .35s ease both
+}
+.starter-heading{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.starter-heading>span{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(210,169,230,.13);color:#efc8f2;font-size:18px}
+.starter-heading b,.starter-heading small{display:block}
+.starter-heading b{font-size:12px;color:#f2eaf8}
+.starter-heading small{margin-top:3px;font-size:10px;color:#a99db9}
+.starter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.starter-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px;border:1px solid rgba(193,158,220,.16);border-radius:12px;background:rgba(18,15,30,.42);color:#e9deef;text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.starter-card:hover{transform:translateY(-2px);border-color:rgba(220,174,230,.55);background:rgba(145,102,169,.16)}
+.starter-card>span{font-size:18px;margin-bottom:2px}
+.starter-card b{font-size:10px}
+.starter-card small{font-size:9px;line-height:1.35;color:#a99db9}
+@keyframes starter-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){
+ .starter-experience{margin:0 9px 8px;padding:10px;border-radius:13px}
+ .starter-heading{margin-bottom:8px}
+ .starter-heading>span{width:28px;height:28px;font-size:16px}
+ .starter-heading b{font-size:11px}
+ .starter-heading small{font-size:9px}
+ .starter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .starter-card{padding:8px;min-height:66px;gap:3px}
+ .starter-card>span{font-size:16px}
+ .starter-card b{font-size:10px}
+ .starter-card small{font-size:8px}
+}
