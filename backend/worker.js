@@ -274,6 +274,22 @@ export default {
         })).filter((item) => item.content)
       : [];
     const names = participants.map((item) => clean(item?.name, 80)).filter(Boolean);
+    const encyclopediaProfile = body.encyclopediaProfile && typeof body.encyclopediaProfile === "object" ? body.encyclopediaProfile : {};
+    const canonFacts = Array.isArray(encyclopediaProfile.emochi?.knowledge)
+      ? encyclopediaProfile.emochi.knowledge.slice(0, 24).map((item) => clean(item, 500)).filter(Boolean)
+      : [];
+    const canonProfile = {
+      fullName: clean(encyclopediaProfile.identity?.fullName, 100),
+      element: clean(encyclopediaProfile.identity?.element, 100),
+      appearance: clean(encyclopediaProfile.appearance?.description, 500),
+      likes: Array.isArray(encyclopediaProfile.personality?.likes) ? encyclopediaProfile.personality.likes.slice(0, 12).map((item) => clean(item, 100)) : [],
+      dislikes: Array.isArray(encyclopediaProfile.personality?.dislikes) ? encyclopediaProfile.personality.dislikes.slice(0, 12).map((item) => clean(item, 100)) : [],
+      hobbies: Array.isArray(encyclopediaProfile.dailyLife?.hobbies) ? encyclopediaProfile.dailyLife.hobbies.slice(0, 12).map((item) => clean(item, 120)) : [],
+      relationships: Array.isArray(encyclopediaProfile.relationships?.friends) ? encyclopediaProfile.relationships.friends.slice(0, 20).map((item) => clean(item, 100)) : [],
+      story: clean(encyclopediaProfile.story?.background, 1000),
+      powers: Array.isArray(encyclopediaProfile.abilities?.powers) ? encyclopediaProfile.abilities.powers.slice(0, 12).map((item) => clean(item, 120)) : [],
+      profileCompleteness: clean(encyclopediaProfile.metadata?.profileCompleteness, 40)
+    };
     const requestedVariant = clean(character.variantId, 24);
     const variantId = Object.hasOwn(VARIANT_GUIDANCE, requestedVariant) ? requestedVariant : "normal";
     const variant = VARIANT_GUIDANCE[variantId];
@@ -297,6 +313,9 @@ export default {
       "Ante solicitudes peligrosas, ilegales o dañinas, no des instrucciones; redirige con cuidado a una alternativa segura.",
       `Personaje: ${clean(character.name, 80)} (${clean(character.id, 32)}). Grupo: ${clean(character.group, 100)}. Especie: ${clean(character.species, 100)}.`,
       `Personalidad: ${clean(character.personality, 500)}. Descripción: ${clean(character.description, 700)}. Emoji: ${clean(character.emoji, 12)}.`,
+      canonFacts.length ? `ENCICLOPEDIA OFICIAL (hechos disponibles): ${canonFacts.join(" | ")}` : "La enciclopedia extendida no está disponible en esta solicitud; utiliza solo la ficha básica.",
+      `DATOS ADICIONALES DE CANON: ${JSON.stringify(canonProfile)}`,
+      "REGLA DE CANON: los campos vacíos, null o listas vacías significan que el dato no está establecido. No inventes elementos, apariencia detallada, familia, amistades, poderes, recuerdos ni eventos. Si preguntan por algo desconocido, dilo con naturalidad. Puedes improvisar escenas ficticias si el usuario lo pide, pero nunca afirmes que son canon oficial.",
       `Apariencia seleccionada: variante ${variant.label}. Es la misma identidad y persona; la rareza solo cambia su presentación visual. No inventes recuerdos, poderes, historia ni rasgos de personalidad por la variante.`,
       `Otras participantes: ${names.filter((name) => name !== clean(character.name, 80)).join(", ")}.`,
       memory.length ? `RECUERDOS PERSISTENTES QUE EL USUARIO GUARDÓ PARA TI (úsalos solo cuando sean relevantes y no inventes otros): ${memory.map((item, index) => `${index + 1}. ${item}`).join(" | ")}` : "No tienes recuerdos persistentes guardados por el usuario.",
