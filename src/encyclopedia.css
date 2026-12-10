@@ -1,0 +1,54 @@
+
+/* Official ElemGirls encyclopedia */
+.encyclopedia-backdrop{z-index:80;padding:18px}
+.encyclopedia-modal{width:min(1040px,100%);height:min(820px,calc(100dvh - 36px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(210,177,231,.22);border-radius:18px;background:#191526;color:#eee8f6;box-shadow:0 24px 90px rgba(0,0,0,.55)}
+.encyclopedia-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+.encyclopedia-heading h2{font:800 22px Manrope;margin:5px 0;color:#f5eafa}
+.encyclopedia-heading p{font-size:11px;color:#a99eb7;margin:0}
+.encyclopedia-tools{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.encyclopedia-search{height:39px;display:flex;align-items:center;gap:8px;flex:1;min-width:120px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#171423;color:#bbaecb}
+.encyclopedia-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f1eaf7;font:inherit;font-size:11px}
+.encyclopedia-tools select{max-width:260px;min-width:120px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#171423;color:#eee8f6;font:inherit;font-size:10px}
+.encyclopedia-count{white-space:nowrap;color:#bda6ce;font-size:10px}
+.encyclopedia-content{display:grid;grid-template-columns:minmax(230px,34%) minmax(0,1fr);flex:1;min-height:0}
+.encyclopedia-results{min-height:0;overflow:auto;padding:10px;border-right:1px solid var(--line)}
+.encyclopedia-entry{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border:1px solid transparent;border-radius:10px;background:transparent;color:#e8e0ef;text-align:left;cursor:pointer}
+.encyclopedia-entry:hover,.encyclopedia-entry.active{border-color:rgba(208,169,230,.25);background:rgba(204,164,228,.1)}
+.encyclopedia-entry img{width:38px;height:42px;object-fit:contain;border-radius:8px;background:#29233a}
+.encyclopedia-entry span{flex:1;min-width:0}
+.encyclopedia-entry b,.encyclopedia-entry small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.encyclopedia-entry b{font-size:11px}.encyclopedia-entry small{font-size:8px;color:#a99eb7;margin-top:4px}.encyclopedia-entry i{font-style:normal;font-size:17px}
+.encyclopedia-detail{min-width:0;min-height:0;overflow:auto;padding:22px}
+.encyclopedia-profile{display:flex;align-items:center;gap:18px;margin-bottom:20px}
+.encyclopedia-portrait{position:relative;width:116px;height:140px;flex:0 0 116px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--girl-color,#b8d8ff)}
+.encyclopedia-portrait img{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.encyclopedia-portrait span{position:absolute;right:8px;top:6px;font-size:20px}
+.encyclopedia-identity h3{font:800 23px Manrope;margin:7px 0;color:#f6eafa}
+.encyclopedia-identity p{font-size:12px;color:#cbb8d8;margin:0}
+.encyclopedia-facts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.encyclopedia-facts>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025)}
+.encyclopedia-facts small{display:block;color:#a99eb7;font-size:9px;margin-bottom:6px}
+.encyclopedia-facts b,.encyclopedia-facts p{font-size:11px;line-height:1.55;color:#e9e0ef;margin:0;overflow-wrap:anywhere}
+.encyclopedia-facts .wide{grid-column:1/-1}
+.encyclopedia-chat{margin-top:14px}
+.encyclopedia-empty,.encyclopedia-empty-detail{padding:24px;text-align:center;color:#a99eb7;font-size:11px;line-height:1.6}
+.encyclopedia-footer{display:flex;justify-content:space-between;gap:12px;padding:10px 18px;border-top:1px solid var(--line);color:#92869f;font-size:8px}
+@media(max-width:680px){
+ .encyclopedia-backdrop{padding:7px}
+ .encyclopedia-modal{height:calc(100dvh - 14px);border-radius:13px}
+ .encyclopedia-heading{padding:13px}
+ .encyclopedia-heading h2{font-size:17px}
+ .encyclopedia-tools{flex-wrap:wrap;padding:9px}
+ .encyclopedia-search{flex-basis:100%}
+ .encyclopedia-tools select{flex:1;max-width:none}
+ .encyclopedia-content{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(125px,34%) minmax(0,1fr)}
+ .encyclopedia-results{display:flex;gap:5px;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:7px}
+ .encyclopedia-entry{width:170px;min-width:170px;align-self:stretch;padding:6px}
+ .encyclopedia-entry img{width:30px;height:34px}
+ .encyclopedia-detail{padding:13px}
+ .encyclopedia-portrait{width:82px;height:104px;flex-basis:82px}
+ .encyclopedia-identity h3{font-size:17px}
+ .encyclopedia-facts{gap:6px}
+ .encyclopedia-facts>div{padding:9px}
+ .encyclopedia-footer{flex-direction:column;gap:4px;padding:8px 11px}
+}
