@@ -58,3 +58,33 @@
 .encyclopedia-section .encyclopedia-facts{margin-bottom:8px}
 .encyclopedia-identity>small{display:block;margin-top:8px;color:#a99eb7;font-size:9px}
 .encyclopedia-canon-note{margin:12px 0;padding:10px 12px;border:1px solid rgba(222,185,132,.22);border-radius:9px;background:rgba(222,185,132,.06);color:#d9c7aa;font-size:10px;line-height:1.55}
+
+
+/* Official relationship map */
+.relationships-backdrop{z-index:85;padding:16px}
+.relationships-modal{width:min(1100px,100%);height:min(850px,calc(100dvh - 32px));display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(210,177,231,.22);border-radius:18px;background:#191526;color:#eee8f6;box-shadow:0 24px 90px rgba(0,0,0,.55)}
+.relationships-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+.relationships-heading h2{font:800 22px Manrope;margin:5px 0;color:#f5eafa}
+.relationships-heading p{font-size:11px;color:#a99eb7;margin:0}
+.relationships-summary{display:flex;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.relationships-summary>div{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025)}
+.relationships-summary strong{font:800 19px Manrope;color:#e7cafa}
+.relationships-summary span{font-size:9px;color:#a99eb7}
+.relationships-search{height:39px;display:flex;align-items:center;gap:8px;margin:12px 18px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:#171423;color:#bbaecb}
+.relationships-search input{width:100%;border:0;outline:0;background:transparent;color:#f1eaf7;font:inherit;font-size:11px}
+.relationships-groups{flex:1;min-height:0;overflow:auto;padding:0 18px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-content:start;gap:12px}
+.relationship-cluster{min-width:0;padding:13px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
+.relationship-cluster>header{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.relationship-cluster-mark{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:rgba(208,169,230,.12);color:#dfc4f2}
+.relationship-cluster h3{font:700 12px Manrope;margin:0;color:#eee1f7}
+.relationship-cluster header small{display:block;margin-top:3px;color:#a99eb7;font-size:9px}
+.relationship-nodes{display:flex;flex-wrap:wrap;gap:6px}
+.relationship-node{display:flex;align-items:center;gap:6px;max-width:100%;padding:6px 8px;border:1px solid color-mix(in srgb,var(--node-color) 30%,transparent);border-radius:8px;background:color-mix(in srgb,var(--node-color) 9%,transparent);color:#eee8f6;cursor:pointer}
+.relationship-node:hover{border-color:var(--node-color);background:color-mix(in srgb,var(--node-color) 17%,transparent)}
+.relationship-node>span{font-size:13px}
+.relationship-node b{font-size:9px;font-weight:700}
+.relationship-node small{font-size:8px;color:#a99eb7}
+.relationships-note{display:flex;flex-direction:column;gap:6px;padding:12px 18px;border-top:1px solid var(--line);color:#cbb8d8;font-size:10px;line-height:1.55}
+.relationships-note>span{color:#9589a2;font-size:9px}
+.relationships-empty{grid-column:1/-1;padding:30px;text-align:center;color:#a99eb7;font-size:11px}
+@media(max-width:680px){.relationships-backdrop{padding:7px}.relationships-modal{height:calc(100dvh - 14px);border-radius:13px}.relationships-heading{padding:13px}.relationships-heading h2{font-size:17px}.relationships-summary{gap:5px;padding:8px}.relationships-summary>div{flex:1;padding:7px}.relationships-summary strong{font-size:16px}.relationships-summary span{font-size:8px}.relationships-search{margin:9px}.relationships-groups{padding:0 9px 12px;grid-template-columns:1fr}.relationships-note{padding:9px 11px}}
