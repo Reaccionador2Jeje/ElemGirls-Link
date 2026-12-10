@@ -466,6 +466,7 @@ function chatMarkup(girl, connected, messages) {
           <div><span class="message-name">${escapeHtml(girl.name)}</span><div class="bubble girl-bubble">¡Holaaa! ${girl.emoji} Soy ${escapeHtml(girl.name)}. ¡Qué bueno que estés aquí! ¿De qué te gustaría hablar?</div><small class="message-time">Ahora</small></div>
         </div>`}
     </div>
+    ${messages.length ? "" : `<section class="starter-experience" aria-label="Ideas para comenzar"><div class="starter-heading"><span>✦</span><div><b>¿Qué hacemos hoy?</b><small>Elige una idea para comenzar con ${escapeHtml(girl.name)}.</small></div></div><div class="starter-grid"><button type="button" class="starter-card" data-starter="Cuéntame más sobre ti y sobre cómo es tu vida en Lumina."><span>💬</span><b>Conocernos</b><small>Descubre su personalidad</small></button><button type="button" class="starter-card" data-starter="¿Qué lugar de Lumina te gustaría mostrarme y por qué?"><span>🌌</span><b>Explorar Lumina</b><small>Conoce su mundo</small></button><button type="button" class="starter-card" data-starter="¿Te gustaría que inventáramos una pequeña aventura juntos?"><span>🧭</span><b>Crear aventura</b><small>Imaginemos una historia</small></button><button type="button" class="starter-card" data-starter="Hagamos un juego de preguntas: tú me haces una y luego yo te hago otra."><span>🎲</span><b>Jugar</b><small>Un juego de preguntas</small></button></div></section>`}
     <div class="composer-wrap">
       <div class="composer-hint"><span>↵</span> Enter para enviar <span class="hint-separator">·</span> Las conversaciones se guardan en este dispositivo</div>
       <form id="message-form" class="composer">
@@ -676,6 +677,7 @@ function recoveryDialog() {
 }
 
 function bindEvents() {
+  document.querySelectorAll("[data-starter]").forEach((button) => button.addEventListener("click", () => { const input = $("#message-input"); if (!input || state.busy) return; input.value = button.dataset.starter || ""; $("#message-form")?.requestSubmit(); }));
   document.querySelectorAll("[data-mobile-tab]").forEach((button) => button.addEventListener("click", () => { state.mobileTab = button.dataset.mobileTab; if (state.mobileTab === "profile") { state.showProfile = true; state.mobileTab = "chat"; } render(); }));
   $("#relationships-open")?.addEventListener("click", () => { state.showRelationships = true; state.relationshipQuery = ""; render(); });
   $("#relationships-close")?.addEventListener("click", () => { state.showRelationships = false; render(); });
