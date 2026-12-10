@@ -88,3 +88,20 @@
 .relationships-note>span{color:#9589a2;font-size:9px}
 .relationships-empty{grid-column:1/-1;padding:30px;text-align:center;color:#a99eb7;font-size:11px}
 @media(max-width:680px){.relationships-backdrop{padding:7px}.relationships-modal{height:calc(100dvh - 14px);border-radius:13px}.relationships-heading{padding:13px}.relationships-heading h2{font-size:17px}.relationships-summary{gap:5px;padding:8px}.relationships-summary>div{flex:1;padding:7px}.relationships-summary strong{font-size:16px}.relationships-summary span{font-size:8px}.relationships-search{margin:9px}.relationships-groups{padding:0 9px 12px;grid-template-columns:1fr}.relationships-note{padding:9px 11px}}
+
+
+/* Canonical friendship connections */
+.relationship-network{grid-column:1/-1;min-width:0;padding:14px;border:1px solid rgba(211,175,235,.22);border-radius:13px;background:rgba(190,147,224,.045)}
+.relationship-network>header{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.relationship-network h3{font:700 12px Manrope;margin:0;color:#eee1f7}
+.relationship-network header small{display:block;margin-top:3px;color:#a99eb7;font-size:9px}
+.relationship-link{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,.7fr) minmax(0,1fr);align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.relationship-link-person{min-width:0;display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid color-mix(in srgb,var(--node-color) 32%,transparent);border-radius:9px;background:color-mix(in srgb,var(--node-color) 9%,transparent);color:#eee8f6;cursor:pointer}
+.relationship-link-person:hover{border-color:var(--node-color)}
+.relationship-link-person span{font-size:15px}
+.relationship-link-person b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.relationship-link-person small{margin-left:auto;color:#a99eb7;font-size:8px}
+.relationship-link-line{display:flex;align-items:center;gap:4px;min-width:0;color:#d7b6ec}
+.relationship-link-line i{height:1px;flex:1;background:linear-gradient(90deg,transparent,#b995d4)}
+.relationship-link-line b{font-size:8px;text-align:center;white-space:nowrap}
+@media(max-width:520px){.relationship-link{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:4px}.relationship-link-person{padding:6px 5px;gap:4px}.relationship-link-person b{font-size:8px}.relationship-link-person small{display:none}.relationship-link-line b{font-size:7px}}
