@@ -1,6 +1,7 @@
 import "./styles.css";
 import "./encyclopedia.css";
 import { encyclopediaMarkup } from "./lib/encyclopedia.js";
+import { relationshipsMarkup } from "./lib/relationships.js";
 import { loadCatalog } from "./lib/catalog.js";
 import { VARIANT_RARITIES, getVariant } from "./lib/variants.js";
 import { getGirlReply, AI_ENABLED } from "./lib/chat-engine.js";
@@ -12,6 +13,8 @@ const IMAGE_DB_NAME = "elemgirls-link-portraits";
 const state = {
   catalog: [],
   showEncyclopedia: false,
+  showRelationships: false,
+  relationshipQuery: "",
   encyclopediaQuery: "",
   encyclopediaGroup: "Todas",
   encyclopediaSelectedId: null,
@@ -382,7 +385,7 @@ function render() {
           <span class="brand-mark">✦</span>
           <span>ElemGirls <b>Link</b><small>EL UNIVERSO CONECTADO</small></span>
         </a>
-        <div class="topbar-right"><span class="online-dot"></span> 250 chicas disponibles <span class="top-divider"></span><button class="outline-button" id="encyclopedia-open">📚 Enciclopedia</button><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
+        <div class="topbar-right"><span class="online-dot"></span> 250 chicas disponibles <span class="top-divider"></span><button class="outline-button" id="encyclopedia-open">📚 Enciclopedia</button><button class="outline-button" id="relationships-open">🕸️ Relaciones</button><button class="sync-account-button" id="account-open">${state.account ? "☁ " + escapeHtml(state.account.name || "AtDev") : "🔐 Conectar AtDev"}</button><span class="saved-label">${state.account ? "Link Sync activo" : "Guardado localmente"}</span></div>
       </header>
       <main class="workspace">
         <aside class="sidebar">
@@ -416,7 +419,8 @@ function render() {
       <footer class="footer"><span>ElemGirls Link</span><span>Un lugar para que las 250 historias se encuentren.</span><span>AtDev · 2026</span></footer>
     </div>
     ${state.showAccount ? accountDialogMarkup() : ""}
-    ${state.showEncyclopedia ? encyclopediaMarkup(state.catalog, state.encyclopediaQuery, state.encyclopediaGroup, state.encyclopediaSelectedId || state.selectedId) : ""}`;
+    ${state.showEncyclopedia ? encyclopediaMarkup(state.catalog, state.encyclopediaQuery, state.encyclopediaGroup, state.encyclopediaSelectedId || state.selectedId) : ""}
+    ${state.showRelationships ? relationshipsMarkup(state.catalog, state.relationshipQuery) : ""}`;
   bindEvents();
 }
 
@@ -670,6 +674,14 @@ function recoveryDialog() {
 }
 
 function bindEvents() {
+  $("#relationships-open")?.addEventListener("click", () => { state.showRelationships = true; state.relationshipQuery = ""; render(); });
+  $("#relationships-close")?.addEventListener("click", () => { state.showRelationships = false; render(); });
+  $("#relationships-modal")?.addEventListener("click", (event) => {
+    if (event.target.id === "relationships-modal") { state.showRelationships = false; render(); return; }
+    const entry = event.target.closest("[data-relationship-id]");
+    if (entry) { state.encyclopediaSelectedId = entry.dataset.relationshipId; state.encyclopediaQuery = ""; state.encyclopediaGroup = "Todas"; state.showRelationships = false; state.showEncyclopedia = true; render(); }
+  });
+  $("#relationships-search")?.addEventListener("input", (event) => { state.relationshipQuery = event.target.value; const cursor = event.target.selectionStart; render(); $("#relationships-search")?.focus(); $("#relationships-search")?.setSelectionRange(cursor, cursor); });
   $("#encyclopedia-open")?.addEventListener("click", () => { state.encyclopediaSelectedId = state.selectedId; state.showEncyclopedia = true; render(); });
   $("#encyclopedia-close")?.addEventListener("click", () => { state.showEncyclopedia = false; render(); });
   $("#encyclopedia-modal")?.addEventListener("click", (event) => { if (event.target.id === "encyclopedia-modal") { state.showEncyclopedia = false; render(); } });
